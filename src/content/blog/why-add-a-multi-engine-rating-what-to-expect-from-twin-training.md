@@ -17,6 +17,9 @@ A multi-engine rating is an add-on to a pilot certificate you already hold. It a
 
 The good news is that there is no separate FAA written exam for the add-on. Your training focuses on flying the airplane and understanding its systems, and it ends with a checkride.
 
+![Red Arrow's twin-engine Piper Seneca N200MP parked on the ramp at KDNA](../../assets/blog/piper-seneca-n200mp-on-ramp-kdna.webp)
+_Red Arrow's twin-engine Piper Seneca on the ramp at Doña Ana County International Jetport._
+
 ## Who Should Get One?
 
 A multi-engine rating is a good fit for:
@@ -31,6 +34,9 @@ If your goal is the airlines, multi-engine time is not optional. It is a require
 ## What Will You Learn?
 
 Flying a twin is different from flying a Cessna 172. You have more power, more speed, and more systems to manage. Most of your training is about one question: what do you do if an engine quits?
+
+![Twin-engine Piper Seneca taxiing at Doña Ana County International Jetport](../../assets/blog/twin-seneca-taxiing-kdna.webp)
+_Twin training at KDNA: more power, more systems, and one big question — what if an engine quits?_
 
 During your training you will cover:
 
@@ -51,11 +57,17 @@ On the ground, expect questions about the airplane's systems, single-engine perf
 
 Your instructor will not sign you off until you are ready. By checkride day, the procedures should feel familiar.
 
+![Piper Seneca N200MP side profile on the ramp at Red Arrow Flight Academy](../../assets/blog/piper-seneca-profile-red-arrow.webp)
+_By checkride day, single-engine procedures in the Seneca should feel routine._
+
 ## Why Train at Red Arrow?
 
 Red Arrow Flight Academy is the only Part 141 flight school in the El Paso region. Our multi-engine students train in our twin-engine Piper Seneca with a Multi-Engine Instructor (MEI) who knows the airplane inside and out.
 
 Our home at Doña Ana County International Jetport (KDNA) gives you open airspace and light traffic. That means less time waiting on the ground and more time practicing in the air. With El Paso next door, you also get experience in controlled airspace.
+
+![Piper Seneca taxiing on the open taxiway at KDNA with hangars behind](../../assets/blog/seneca-on-taxiway-kdna-hangars.webp)
+_Open airspace and light traffic at KDNA mean more time practicing, less time waiting._
 
 Our accelerated program is built for pilots who want to finish quickly. You fly often, stay focused, and keep what you learned fresh from one lesson to the next.
 
