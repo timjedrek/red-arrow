@@ -67,16 +67,23 @@ export const POST: APIRoute = async ({ request }) => {
   }
 
   try {
-    /* Ownership check via the Firestore session doc. */
+    /* Ownership check via the Firestore session doc. Legacy storeSeg uploads the
+       first segment BEFORE any save persists the session doc — auto-provision a
+       minimal draft under the caller's uid instead of 404ing. */
     const db = (await import("firebase-admin/firestore")).getFirestore(app);
     const snap = await db.doc(`sessions/${sessionId}`).get();
     if (!snap.exists) {
-      return new Response(JSON.stringify({ error: "Session not found" }), {
-        status: 404,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-    if (snap.data()!["instructorId"] !== claims.uid && !isAdmin) {
+      const { FieldValue } = await import("firebase-admin/firestore");
+      await db.doc(`sessions/${sessionId}`).set(
+        {
+          instructorId: claims.uid,
+          status: "draft",
+          createdAt: FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true },
+      );
+    } else if (snap.data()!["instructorId"] !== claims.uid && !isAdmin) {
       return new Response(JSON.stringify({ error: "Not your session" }), {
         status: 403,
         headers: { "Content-Type": "application/json" },
