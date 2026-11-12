@@ -513,6 +513,10 @@ const { name, role, canSign } = Astro.props as Props;
     justify-content: center;
     padding: 16px;
   }
+  /* `hidden` must win over display:flex, or the dialog shows on page load */
+  .modal-backdrop[hidden] {
+    display: none;
+  }
   .modal {
     background: var(--surface);
     color: var(--text);
