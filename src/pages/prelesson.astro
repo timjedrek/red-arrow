@@ -1,0 +1,284 @@
+---
+import StudentLayout from "../layouts/StudentLayout.astro";
+---
+
+<StudentLayout pageTitle="Pre-Lesson | Red Arrow Flight Academy">
+  <div class="max-w-2xl mx-auto p-5 flex flex-col gap-4">
+    <h1 class="text-4xl font-semibold">Pre-Lesson Sheet</h1>
+    <p class="text-gray-700 -mt-2">
+      Fill this in before your flight so your instructor can review the plan.
+    </p>
+
+    <p
+      id="pl-notice"
+      class="hidden text-red-600 font-semibold text-sm"
+    ></p>
+
+    <form
+      id="pl-form"
+      class="hidden flex-col gap-4 p-5 rounded bg-gray-400"
+    >
+      <div class="flex gap-4 flex-col md:flex-row">
+        <div class="flex flex-col gap-1 flex-1">
+          <label class="font-semibold text-sm" for="pl-date">Flight date</label>
+          <input class="border border-black p-2 text-black rounded-sm" type="date" id="pl-date" required />
+        </div>
+        <div class="flex flex-col gap-1 w-full md:w-40">
+          <label class="font-semibold text-sm" for="pl-tail">Aircraft tail</label>
+          <input class="border border-black p-2 text-black rounded-sm uppercase" type="text" id="pl-tail" placeholder="N735RD" required />
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <label class="font-semibold text-sm" for="pl-instructor">Instructor</label>
+        <select class="border border-black p-2 text-black rounded-sm" id="pl-instructor" required>
+          <option value="">Loading instructors…</option>
+        </select>
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <label class="font-semibold text-sm" for="pl-notes">Lesson summary</label>
+        <textarea class="border border-black p-2 text-black rounded-sm" id="pl-notes" rows="4"
+          placeholder="Where are you flying, what will you practice, fuel/currency checks done, anything your instructor should know…"></textarea>
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <label class="font-semibold text-sm" for="pl-sig">Signature (optional — draw below)</label>
+        <canvas
+          id="pl-sig"
+          width="480"
+          height="120"
+          class="bg-white border border-black rounded-sm w-full touch-none cursor-crosshair"></canvas>
+        <button type="button" id="pl-sig-clear" class="text-xs underline text-left w-fit"
+          >Clear signature</button>
+      </div>
+
+      <button type="submit" class="bg-main-red p-3 font-semibold rounded-sm"
+        >Submit sheet</button
+      >
+      <p class="text-red-600 text-xs" id="pl-error"></p>
+      <p class="text-green-800 text-xs font-semibold" id="pl-success"></p>
+    </form>
+
+    <div id="mine" class="hidden flex-col gap-2">
+      <h2 class="text-2xl font-bold text-main-red pt-6">My sheets</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-sm">
+          <thead>
+            <tr>
+              <th class="text-left p-2 border-b border-black">Flight date</th>
+              <th class="text-left p-2 border-b border-black">Tail</th>
+              <th class="text-left p-2 border-b border-black">Instructor</th>
+              <th class="text-left p-2 border-b border-black">Submitted</th>
+              <th class="text-left p-2 border-b border-black">Status</th>
+            </tr>
+          </thead>
+          <tbody id="mine-rows"></tbody>
+        </table>
+      </div>
+      <p class="text-red-600 text-xs" id="mine-error"></p>
+    </div>
+  </div>
+</StudentLayout>
+
+<script>
+  import { getAuth } from "firebase/auth";
+  import { app } from "../firebase/client";
+  import { getFirestore, getDoc, doc } from "firebase/firestore";
+  const db = getFirestore(app);
+  const auth = getAuth(app);
+
+  const api = async (body: Record<string, unknown>) => {
+    const res = await fetch("/api/prelesson", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error((data as { error?: string }).error ?? "Request failed");
+    return data as Record<string, unknown>;
+  };
+
+  type Sheet = {
+    id: string;
+    flightDate: string;
+    tail: string;
+    instructorName: string;
+    submittedAt: string | null;
+    reviewed: boolean;
+    soloStatus: string | null;
+    solo: { signedByName?: string } | null;
+  };
+
+  const $ = (id: string) => document.getElementById(id) as HTMLElement;
+
+  /* signature pad */
+  const canvas = $("pl-sig") as HTMLCanvasElement;
+  const ctx = canvas.getContext("2d")!;
+  ctx.lineWidth = 2;
+  ctx.lineCap = "round";
+  ctx.strokeStyle = "#15191c";
+  let drawing = false;
+  let dirty = false;
+  const pos = (e: PointerEvent) => {
+    const r = canvas.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) / r.width) * canvas.width, y: ((e.clientY - r.top) / r.height) * canvas.height };
+  };
+  canvas.addEventListener("pointerdown", (e) => {
+    drawing = true;
+    dirty = true;
+    const p = pos(e);
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (!drawing) return;
+    const p = pos(e);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+  });
+  addEventListener("pointerup", () => {
+    drawing = false;
+  });
+  $("pl-sig-clear").addEventListener("click", () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    dirty = false;
+  });
+
+  const dateBounds = () => {
+    const iso = (d: Date) => d.toISOString().slice(0, 10);
+    const now = Date.now();
+    ($("pl-date") as HTMLInputElement).min = iso(new Date(now - 7 * 86400000));
+    ($("pl-date") as HTMLInputElement).max = iso(new Date(now + 60 * 86400000));
+  };
+  dateBounds();
+
+  const esc = (v: string) =>
+    v.replace(/[&<>"']/g, (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c,
+    );
+
+  const statusPill = (s: Sheet): string => {
+    if (s.soloStatus === "requested") return '<span class="text-red-600 font-semibold">Solo requested</span>';
+    if (s.soloStatus === "authorized") return `<span class="text-green-800 font-semibold">Solo signed ✓${s.solo?.signedByName ? " · " + esc(s.solo.signedByName) : ""}</span>`;
+    if (s.soloStatus === "declined") return '<span class="text-red-600 font-semibold">Solo declined</span>';
+    if (s.reviewed) return '<span class="text-green-800">Reviewed</span>';
+    return "New";
+  };
+
+  const renderMine = (sheets: Sheet[]) => {
+    const rows = $("mine-rows");
+    rows.innerHTML = "";
+    if (sheets.length === 0) {
+      rows.innerHTML = `<tr><td colspan="5" class="p-3 text-gray-500">No sheets yet — submit your first one above.</td></tr>`;
+      return;
+    }
+    for (const s of sheets) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td class="p-2 border-b border-gray-300">${esc(s.flightDate)}</td>
+        <td class="p-2 border-b border-gray-300">${esc(s.tail)}</td>
+        <td class="p-2 border-b border-gray-300">${esc(s.instructorName || "—")}</td>
+        <td class="p-2 border-b border-gray-300">${s.submittedAt ? new Date(s.submittedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "—"}</td>
+        <td class="p-2 border-b border-gray-300">${statusPill(s)}</td>`;
+      rows.appendChild(tr);
+    }
+  };
+
+  const loadMine = async () => {
+    try {
+      const d = (await api({ action: "mine" })) as { sheets: Sheet[] };
+      $("mine").classList.remove("hidden");
+      $("mine").classList.add("flex");
+      renderMine(d.sheets);
+    } catch (e) {
+      ($("mine-error") as HTMLElement).textContent = `Couldn't load your sheets: ${(e as Error).message}`;
+    }
+  };
+
+  auth.onAuthStateChanged(async (user) => {
+    if (!user) {
+      window.location.href = "/signin";
+      return;
+    }
+    try {
+      const snap = await getDoc(doc(db, "users", user.uid));
+      if (!snap.exists() || snap.data()?.student !== true) {
+        ($("pl-notice") as HTMLElement).textContent =
+          "Pre-lesson sheets are for approved students. Please contact an admin to be added as a student.";
+        return;
+      }
+    } catch {
+      ($("pl-notice") as HTMLElement).textContent =
+        "Couldn't verify your account — try signing out and back in.";
+      return;
+    }
+    $("pl-form").classList.remove("hidden");
+    $("pl-form").classList.add("flex");
+    $("mine").classList.remove("hidden");
+    $("mine").classList.add("flex");
+    loadMine();
+
+    /* instructor picker */
+    const select = $("pl-instructor") as HTMLSelectElement;
+    try {
+      const d = (await api({ action: "instructors" })) as { instructors: { uid: string; name: string; email: string }[] };
+      select.innerHTML = '<option value="">Pick your instructor…</option>';
+      for (const i of d.instructors) {
+        const opt = document.createElement("option");
+        opt.value = i.uid;
+        opt.textContent = i.name;
+        opt.dataset.name = i.name;
+        select.appendChild(opt);
+      }
+    } catch (e) {
+      select.innerHTML = `<option value="">Couldn't load instructors: ${(e as Error).message}</option>`;
+    }
+  });
+
+  $("pl-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const err = $("pl-error") as HTMLElement;
+    const ok = $("pl-success") as HTMLElement;
+    err.textContent = "";
+    ok.textContent = "";
+
+    const flightDate = ($("pl-date") as HTMLInputElement).value;
+    const tail = (($("pl-tail") as HTMLInputElement).value || "").toUpperCase().trim();
+    const select = $("pl-instructor") as HTMLSelectElement;
+    const instructorUid = select.value;
+    const notes = ($("pl-notes") as HTMLTextAreaElement).value.trim();
+
+    if (!flightDate) return (err.textContent = "Pick a flight date.");
+    if (!/^[N][0-9A-Z]{1,5}$/.test(tail)) return (err.textContent = "Tail must look like N735RD.");
+    if (!instructorUid) return (err.textContent = "Pick your instructor.");
+
+    const signature = dirty ? canvas.toDataURL("image/png") : null;
+    if (signature && signature.length * 0.75 > 200 * 1024) {
+      return (err.textContent = "Signature too large — clear it and draw smaller.");
+    }
+
+    const btn = ($("pl-form") as HTMLFormElement).querySelector("button[type=submit]") as HTMLButtonElement;
+    btn.disabled = true;
+    try {
+      await api({
+        action: "submit",
+        flightDate,
+        tail,
+        instructor: { uid: instructorUid, name: select.selectedOptions[0]?.dataset.name ?? "" },
+        summary: notes ? { notes } : {},
+        data: {},
+        signature,
+      });
+      ok.textContent = "Submitted — your instructor will review it before your flight.";
+      ($("pl-form") as HTMLFormElement).reset();
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      dirty = false;
+      await loadMine();
+    } catch (e2) {
+      err.textContent = (e2 as Error).message;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+</script>
