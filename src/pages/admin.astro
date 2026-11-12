@@ -72,9 +72,38 @@ import StudentLayout from "../layouts/StudentLayout.astro";
   <script>
     import { getAuth } from "firebase/auth";
     import { app } from "../firebase/client";
-    import { getFunctions, httpsCallable } from "firebase/functions";
-    const functions = getFunctions(app);
     const auth = getAuth(app);
+
+    const setRole = async (
+      body: { action: string; email: string; instructor?: boolean },
+      okEl: HTMLParagraphElement,
+      errEl: HTMLParagraphElement,
+    ) => {
+      const idToken = await auth.currentUser?.getIdToken();
+      const res = await fetch("/api/admin/roles", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify(body),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        error?: string;
+        email?: string;
+        instructor?: boolean;
+        admin?: boolean;
+      } | null;
+      const ok = res.ok;
+      showResult(
+        ok,
+        ok
+          ? `${body.email} → ${body.action === "make-admin" ? "admin" : `instructor: ${data?.instructor}`}`
+          : (data?.error ?? `Error ${res.status}`),
+        okEl,
+        errEl,
+      );
+    };
 
     const content = document.getElementById("content") as HTMLDivElement;
     content.innerHTML = `<h1 class="text-4xl font-semibold">Admin tools</h1><p>Manage staff roles.</p>`;
@@ -125,19 +154,7 @@ import StudentLayout from "../layouts/StudentLayout.astro";
     adminForm.addEventListener("submit", (e) => {
       e.preventDefault();
       const email = adminForm["admin-email"].value;
-      const addAdminRole = httpsCallable<
-        { email: string },
-        { message?: string; error?: string }
-      >(functions, "addAdminRoleSecondGen");
-
-      addAdminRole({ email }).then((result) => {
-        showResult(
-          !result.data.error,
-          result.data.error ?? result.data.message ?? "Done",
-          adminOk,
-          adminErr,
-        );
-      });
+      setRole({ action: "make-admin", email }, adminOk, adminErr);
     });
 
     const instructorForm = document.getElementById(
@@ -154,19 +171,7 @@ import StudentLayout from "../layouts/StudentLayout.astro";
       e.preventDefault();
       const email = instructorForm["instructor-email"].value;
       const instructor = instructorForm["instructor-toggle"].checked;
-      const setInstructorRole = httpsCallable<
-        { email: string; instructor: boolean },
-        { email: string; instructor: boolean; error?: string }
-      >(functions, "setInstructorRole");
-
-      setInstructorRole({ email, instructor }).then((result) => {
-        showResult(
-          !result.data.error,
-          result.data.error ?? `${email} → instructor: ${instructor}`,
-          instructorOk,
-          instructorErr,
-        );
-      });
+      setRole({ action: "set-instructor", email, instructor }, instructorOk, instructorErr);
     });
 
     auth.onAuthStateChanged((user) => {

@@ -34,38 +34,3 @@ exports.addAdminRoleSecondGen = onCall(async (request) => {
   }
 });
 
-/**
- * Site-wide role-grant tool: sets/clears the `instructor` claim.
- * Admin-only; refuses to modify accounts carrying the admin claim.
- */
-exports.setInstructorRole = onCall(async (request) => {
-  if (!request.auth) {
-    throw new HttpsError("unauthenticated", "Sign in first.");
-  }
-  if (request.auth.token.admin !== true) {
-    throw new HttpsError("permission-denied", "Admins only.");
-  }
-  const { email, instructor } = request.data ?? {};
-  if (typeof email !== "string" || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-    throw new HttpsError("invalid-argument", "email required");
-  }
-  if (typeof instructor !== "boolean") {
-    throw new HttpsError("invalid-argument", "instructor boolean required");
-  }
-  const user = await admin.auth().getUserByEmail(email);
-  const claims = user.customClaims ?? {};
-  if (claims.admin) {
-    throw new HttpsError(
-      "permission-denied",
-      "Cannot change an admin via this tool.",
-    );
-  }
-  const next = { ...claims };
-  if (instructor) {
-    next.instructor = true;
-  } else {
-    delete next.instructor;
-  }
-  await admin.auth().setCustomUserClaims(user.uid, next);
-  return { email, instructor, uid: user.uid };
-});
