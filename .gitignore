@@ -25,3 +25,6 @@ pnpm-lock.yaml
 # Firebase CLI debug output
 firebase-debug.log
 firebase-debug.*.log
+
+# local images
+/Images/

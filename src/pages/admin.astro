@@ -1,0 +1,190 @@
+---
+import StudentLayout from "../layouts/StudentLayout.astro";
+---
+
+<StudentLayout pageTitle="Admin | Red Arrow Flight Academy">
+  <div class="max-w-7xl mx-auto p-5 flex flex-col gap-5">
+    <div id="content"></div>
+
+    <h2 class="text-3xl lg:text-5xl font-bold text-main-red text-center pt-10">
+      Admin
+    </h2>
+
+    <form
+      id="admin-form"
+      class="hidden flex-col gap-3 p-5 mx-auto w-full max-w-md rounded bg-gray-400"
+    >
+      <input
+        type="email"
+        placeholder="User email"
+        name="admin-email"
+        required
+        class="p-2 w-full"
+      />
+      <button class="bg-black text-white font-semibold p-2 w-full"
+        >Make admin</button
+      >
+      <p
+        class="text-red-600 text-xs mx-auto font-semibold hidden"
+        id="admin-error-message"
+      >
+      </p>
+      <p
+        class="text-green-800 text-xs mx-auto font-semibold hidden"
+        id="admin-success-message"
+      >
+      </p>
+    </form>
+
+    <form
+      id="instructor-form"
+      class="hidden flex-col gap-3 p-5 mx-auto w-full max-w-md rounded bg-gray-400"
+    >
+      <input
+        type="email"
+        placeholder="User email"
+        name="instructor-email"
+        required
+        class="p-2 w-full"
+      />
+      <div class="flex items-center justify-between gap-3">
+        <label class="flex items-center gap-2 text-sm font-semibold">
+          <input type="checkbox" name="instructor-toggle" checked />
+          Instructor
+        </label>
+        <button class="bg-black text-white font-semibold p-2"
+          >Set instructor</button
+        >
+      </div>
+      <p
+        class="text-red-600 text-xs mx-auto font-semibold hidden"
+        id="instructor-error-message"
+      >
+      </p>
+      <p
+        class="text-green-800 text-xs mx-auto font-semibold hidden"
+        id="instructor-success-message"
+      >
+      </p>
+    </form>
+  </div>
+
+  <script>
+    import { getAuth } from "firebase/auth";
+    import { app } from "../firebase/client";
+    import { getFunctions, httpsCallable } from "firebase/functions";
+    const functions = getFunctions(app);
+    const auth = getAuth(app);
+
+    const content = document.getElementById("content") as HTMLDivElement;
+    content.innerHTML = `<h1 class="text-4xl font-semibold">Admin tools</h1><p>Manage staff roles.</p>`;
+
+    const desktopNav = document.getElementById(
+      "desktop-navbar",
+    ) as HTMLDivElement;
+    const mobileNav = document.getElementById(
+      "mobile-navbar",
+    ) as HTMLDivElement;
+
+    const addDashboardTab = () => {
+      const dashboardTab = document.createElement("a");
+      dashboardTab.textContent = "Dashboard";
+      dashboardTab.className = "p-2";
+      dashboardTab.href = "/dashboard";
+      desktopNav.appendChild(dashboardTab);
+      mobileNav.appendChild(dashboardTab.cloneNode(true));
+    };
+
+    const showResult = (
+      ok: boolean,
+      message: string,
+      okEl: HTMLParagraphElement,
+      errEl: HTMLParagraphElement,
+    ) => {
+      if (ok) {
+        okEl.textContent = message;
+        okEl.classList.remove("hidden");
+        errEl.textContent = "";
+        errEl.classList.add("hidden");
+      } else {
+        errEl.textContent = message;
+        errEl.classList.remove("hidden");
+        okEl.textContent = "";
+        okEl.classList.add("hidden");
+      }
+    };
+
+    const adminForm = document.getElementById("admin-form") as HTMLFormElement;
+    const adminOk = document.getElementById(
+      "admin-success-message",
+    ) as HTMLParagraphElement;
+    const adminErr = document.getElementById(
+      "admin-error-message",
+    ) as HTMLParagraphElement;
+
+    adminForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const email = adminForm["admin-email"].value;
+      const addAdminRole = httpsCallable<
+        { email: string },
+        { message?: string; error?: string }
+      >(functions, "addAdminRoleSecondGen");
+
+      addAdminRole({ email }).then((result) => {
+        showResult(
+          !result.data.error,
+          result.data.error ?? result.data.message ?? "Done",
+          adminOk,
+          adminErr,
+        );
+      });
+    });
+
+    const instructorForm = document.getElementById(
+      "instructor-form",
+    ) as HTMLFormElement;
+    const instructorOk = document.getElementById(
+      "instructor-success-message",
+    ) as HTMLParagraphElement;
+    const instructorErr = document.getElementById(
+      "instructor-error-message",
+    ) as HTMLParagraphElement;
+
+    instructorForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const email = instructorForm["instructor-email"].value;
+      const instructor = instructorForm["instructor-toggle"].checked;
+      const setInstructorRole = httpsCallable<
+        { email: string; instructor: boolean },
+        { email: string; instructor: boolean; error?: string }
+      >(functions, "setInstructorRole");
+
+      setInstructorRole({ email, instructor }).then((result) => {
+        showResult(
+          !result.data.error,
+          result.data.error ?? `${email} → instructor: ${instructor}`,
+          instructorOk,
+          instructorErr,
+        );
+      });
+    });
+
+    auth.onAuthStateChanged((user) => {
+      if (!user) {
+        window.location.href = "/signin";
+        return;
+      }
+      user.getIdTokenResult(true).then((idTokenResult) => {
+        if (idTokenResult.claims.admin) {
+          adminForm.classList.remove("hidden");
+          adminForm.classList.add("flex");
+          instructorForm.classList.remove("hidden");
+          instructorForm.classList.add("flex");
+          addDashboardTab();
+        } else {
+          window.location.href = "/dashboard";
+        }
+      });
+    });
+  </script>
+</StudentLayout>
