@@ -49,7 +49,7 @@ export const GET: APIRoute = async ({ request }) => {
       });
     }
 
-    const file = getStorage().bucket().file(`epoa/${sessionId}/${name}`);
+    const file = getStorage(app).bucket().file(`epoa/${sessionId}/${name}`);
     const [exists] = await file.exists();
     if (!exists) {
       return new Response(JSON.stringify({ error: "File not found" }), {
@@ -58,12 +58,24 @@ export const GET: APIRoute = async ({ request }) => {
       });
     }
 
-    /* Signed URL valid ~1 h, regenerated on every view. */
-    const [signedUrl] = await file.getSignedUrl({
-      action: "read",
-      expires: Date.now() + 60 * 60 * 1000,
+    /* Stream the bytes through this route instead of 302-ing to a signed
+       URL: getSignedUrl needs iam.serviceAccounts.signBlob, which the Cloud
+       Run runtime SA can't be granted from here. Files are ≤10 MB, so
+       buffering is fine. */
+    const [buf] = await file.download();
+    const contentType = name.endsWith(".pdf")
+      ? "application/pdf"
+      : name.endsWith(".webm")
+        ? "audio/webm"
+        : "audio/mp4";
+    return new Response(new Uint8Array(buf), {
+      status: 200,
+      headers: {
+        "Content-Type": contentType,
+        "Content-Disposition": `${name.endsWith(".pdf") ? "attachment" : "inline"}; filename="${name}"`,
+        "Cache-Control": "private, max-age=3600",
+      },
     });
-    return new Response(null, { status: 302, headers: { Location: signedUrl } });
   } catch (error) {
     console.error("epoa file failed:", error);
     return new Response(JSON.stringify({ error: "Something went wrong" }), {

@@ -93,7 +93,7 @@ export const POST: APIRoute = async ({ request }) => {
     const name =
       kind === "poa" ? `poa.pdf` : `seg-${seq}.${EXT[mime] ?? "bin"}`;
     const path = `epoa/${sessionId}/${name}`;
-    await getStorage()
+    await getStorage(app)
       .bucket()
       .file(path)
       .save(buf, { contentType: mime, resumable: false });
@@ -103,7 +103,9 @@ export const POST: APIRoute = async ({ request }) => {
     });
   } catch (error) {
     console.error("epoa upload failed:", error);
-    return new Response(JSON.stringify({ error: "Upload failed" }), {
+    return new Response(
+      JSON.stringify({ error: "Upload failed", detail: String(error) }),
+      {
       status: 500,
       headers: { "Content-Type": "application/json" },
     });
