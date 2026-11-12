@@ -56,17 +56,15 @@ export const POST: APIRoute = async ({ request }) => {
   const uid = claims.uid;
   const name = (claims.name as string) ?? (claims.email as string) ?? uid;
 
-  /* users/{uid} lookup for student-gated actions */
-  const usersDb = getFirestore(app);
-  const userSnap = await usersDb.doc(`users/${uid}`).get();
-  const isStudent = userSnap.exists && userSnap.data()!["student"] === true;
-
   const check = (errs: (string | null)[]) => {
     const msg = errs.find(Boolean);
     return msg ? json({ error: msg }, 400) : null;
   };
 
   try {
+    /* users/{uid} lookup for student-gated actions */
+    const userSnap = await getFirestore(app).doc(`users/${uid}`).get();
+    const isStudent = userSnap.exists && userSnap.data()!["student"] === true;
     switch (action) {
       /* ---------- student ---------- */
       case "submit": {
