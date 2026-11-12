@@ -1,0 +1,436 @@
+---
+/* ePOA archive — finalized sessions, audio playback + PDF downloads.
+   Same design system as the prelesson console. */
+interface Props {
+  name: string;
+  role: "instructor" | "admin";
+}
+const { name, role } = Astro.props as Props;
+---
+
+<div class="ip">
+  <header class="bar">
+    <div class="mark">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path
+          d="M21 4L3 11l6 2.5L11.5 20 14 14.5 21 4Z"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linejoin="round"></path>
+      </svg>
+      <div>
+        <b>Red Arrow Flight Academy</b>
+        <span>Phase-Check Archive</span>
+      </div>
+    </div>
+    <span class="rolechip">{name} · {role}</span>
+    <a class="btn sm" href="/instructor">Back to portal</a>
+  </header>
+
+  <main class="wrap">
+    <h1 class="ip-title">Archived phase checks</h1>
+    <p class="sub">
+      Finalized sessions with their recorded segments and signed report PDFs.
+    </p>
+
+    <div class="filters">
+      <input id="f-applicant" type="search" placeholder="Filter by applicant…" />
+      <input id="f-date" type="date" />
+      <button class="btn sm" id="f-clear" type="button">Clear</button>
+    </div>
+
+    <div id="list"></div>
+    <p class="loadmsg" id="loadmsg"></p>
+  </main>
+</div>
+
+<style>
+  .ip {
+    --bg: #f4f2ed;
+    --surface: #ffffff;
+    --surface-2: #ebe7df;
+    --surface-3: #e1dcd2;
+    --text: #15191c;
+    --text-2: #48525a;
+    --text-3: #7a848c;
+    --line: #d8d2c7;
+    --line-2: #bfb7a9;
+    --accent: #ae2126;
+    --accent-2: #8e1a1f;
+    --accent-soft: #f7e6e4;
+    --g3: #2c7355;
+    --g3-soft: #e3efe9;
+    --focus: #1d5e8c;
+    --shadow: 0 1px 2px rgba(20, 25, 28, 0.06), 0 8px 24px -12px rgba(20, 25, 28, 0.14);
+    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --disp: "Archivo", "IBM Plex Sans", sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  @media (prefers-color-scheme: dark) {
+    .ip {
+      --bg: #101315;
+      --surface: #181c1f;
+      --surface-2: #22272b;
+      --surface-3: #2c3237;
+      --text: #e9e5dd;
+      --text-2: #afb7bd;
+      --text-3: #818b92;
+      --line: #2e353a;
+      --line-2: #414a51;
+      --accent: #e8565b;
+      --accent-2: #f07a7e;
+      --accent-soft: #3a1e20;
+      --g3: #6bc49b;
+      --g3-soft: #1d3229;
+      --focus: #69aedc;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 28px -14px rgba(0, 0, 0, 0.6);
+    }
+  }
+  .ip * {
+    box-sizing: border-box;
+  }
+  .ip :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .ip h1 {
+    font-family: var(--disp);
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  .mono {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    align-items: center;
+  }
+  .mark {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-right: auto;
+    min-width: 0;
+    color: var(--accent);
+  }
+  .mark b {
+    font-family: var(--disp);
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text);
+    white-space: nowrap;
+    display: block;
+  }
+  .mark span {
+    font-size: 11.5px;
+    color: var(--text-3);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    display: block;
+    margin-top: -2px;
+  }
+  .rolechip {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .btn {
+    border: 1px solid var(--line-2);
+    background: var(--surface-2);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    box-shadow: var(--shadow);
+    font-family: var(--sans);
+  }
+  .btn:hover {
+    background: var(--surface-3);
+  }
+  .btn.sm {
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+
+  .wrap {
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 22px 16px 40px;
+  }
+  .ip-title {
+    font-size: 26px;
+  }
+  .sub {
+    color: var(--text-2);
+    margin: 4px 0 20px;
+    font-size: 14.5px;
+    max-width: 60ch;
+  }
+
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  .filters input {
+    border: 1px solid var(--line-2);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font: inherit;
+    color: inherit;
+    background: var(--surface);
+  }
+  .filters input[type="search"] {
+    flex: 1;
+    min-width: 200px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    margin-bottom: 14px;
+    overflow: hidden;
+  }
+  .cardhead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 14px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  .cardhead b {
+    font-size: 16px;
+    font-family: var(--disp);
+  }
+  .cardtag {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .pill {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--g3-soft);
+    border: 1px solid var(--g3);
+    color: var(--g3);
+    font-weight: 600;
+    white-space: nowrap;
+    margin-left: auto;
+  }
+  .cardbody {
+    padding: 14px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .seg {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .seg .lbl {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-2);
+    width: 92px;
+    flex: none;
+  }
+  .seg audio {
+    flex: 1;
+    min-width: 220px;
+    height: 36px;
+  }
+  .pdflink {
+    font-weight: 600;
+    color: var(--accent);
+    text-decoration: none;
+    border-bottom: 1px solid var(--accent-soft);
+  }
+  .pdflink:hover {
+    color: var(--accent-2);
+  }
+  .empty {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 28px 18px;
+    text-align: center;
+    color: var(--text-3);
+    font-size: 14px;
+  }
+  .loadmsg {
+    color: var(--accent);
+    font-size: 13.5px;
+    margin-top: 12px;
+    min-height: 1.2em;
+    font-weight: 600;
+  }
+</style>
+
+<script>
+  const $ = (id: string) => document.getElementById(id) as HTMLElement;
+
+  type AudioRow = { seq: number; uploaded?: boolean; ext?: string; failed?: string };
+  type Session = {
+    id: string;
+    applicant?: string;
+    poa?: string;
+    poaCode?: string;
+    date?: string;
+    aircraft?: string;
+    instructor?: string;
+    status?: string;
+    endedAt?: string | null;
+    audio?: AudioRow[];
+  };
+
+  let sessions: Session[] = [];
+
+  const esc = (v: string) =>
+    v.replace(/[&<>"']/g, (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c,
+    );
+
+  const fileUrl = (sessionId: string, name: string) =>
+    `/api/epoa/file?sessionId=${encodeURIComponent(sessionId)}&name=${encodeURIComponent(name)}`;
+
+  const render = () => {
+    const list = $("list") as HTMLElement;
+    const q = (($("f-applicant") as HTMLInputElement).value ?? "").trim().toLowerCase();
+    const d = (($("f-date") as HTMLInputElement).value ?? "").trim();
+    const rows = sessions.filter((s) => {
+      if (q && !(s.applicant ?? "").toLowerCase().includes(q)) return false;
+      if (d && s.date !== d) return false;
+      return true;
+    });
+
+    list.innerHTML = "";
+    $("loadmsg").textContent = "";
+    if (rows.length === 0) {
+      list.innerHTML = `<div class="empty">No archived sessions match. Finalize a phase check in the recorder first.</div>`;
+      return;
+    }
+
+    for (const s of rows) {
+      const card = document.createElement("div");
+      card.className = "card";
+      const head = document.createElement("div");
+      head.className = "cardhead";
+      head.innerHTML =
+        `<b>${esc(s.applicant || "Unknown applicant")}</b>` +
+        `<span class="cardtag">${esc(s.poa || s.poaCode || "")}</span>` +
+        `<span class="cardtag">${esc(s.date || "")}</span>` +
+        `<span class="cardtag">${esc(s.aircraft || "")}</span>` +
+        `<span class="cardtag">${esc(s.instructor || "")}</span>` +
+        `<span class="pill">FINAL</span>`;
+      card.appendChild(head);
+
+      const body = document.createElement("div");
+      body.className = "cardbody";
+      const segs = (s.audio ?? []).filter((a) => a.uploaded && a.ext);
+      if (segs.length > 0) {
+        for (const a of segs) {
+          const row = document.createElement("div");
+          row.className = "seg";
+          const lbl = document.createElement("span");
+          lbl.className = "lbl mono";
+          lbl.textContent = `Segment ${a.seq}`;
+          const player = document.createElement("audio");
+          player.controls = true;
+          player.preload = "none";
+          player.src = fileUrl(s.id, `seg-${a.seq}.${a.ext}`);
+          row.append(lbl, player);
+          body.appendChild(row);
+        }
+      } else {
+        const p = document.createElement("p");
+        p.textContent = "No uploaded segments recorded for this session.";
+        body.appendChild(p);
+      }
+      const pdf = document.createElement("a");
+      pdf.className = "pdflink";
+      pdf.href = fileUrl(s.id, "poa.pdf");
+      pdf.target = "_blank";
+      pdf.rel = "noopener";
+      pdf.textContent = "Download signed report PDF →";
+      body.appendChild(pdf);
+      card.appendChild(body);
+      list.appendChild(card);
+    }
+  };
+
+  const load = async () => {
+    const msg = $("loadmsg") as HTMLElement;
+    msg.textContent = "";
+    try {
+      const r = await fetch("/api/epoa/list", { credentials: "include", cache: "no-store" });
+      const data = await r.json();
+      if (!r.ok) throw new Error((data as { error?: string }).error ?? `HTTP ${r.status}`);
+      sessions = ((data as { sessions?: Session[] }).sessions ?? []).filter(
+        (s) => s.status === "final",
+      );
+      render();
+    } catch (e) {
+      msg.textContent = `Couldn't load archives: ${(e as Error).message} — try signing out and back in.`;
+    }
+  };
+
+  ($("f-applicant") as HTMLInputElement).addEventListener("input", render);
+  ($("f-date") as HTMLInputElement).addEventListener("input", render);
+  $("f-clear").addEventListener("click", () => {
+    ($("f-applicant") as HTMLInputElement).value = "";
+    ($("f-date") as HTMLInputElement).value = "";
+    render();
+  });
+
+  load();
+</script>
