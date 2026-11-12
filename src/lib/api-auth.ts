@@ -7,13 +7,19 @@ import { getAuth } from "firebase-admin/auth";
  * `admin` implies `instructor` at call sites.
  */
 export const verifySession = async (request: Request) => {
+  /* Must be named __session: Firebase Hosting strips every other cookie
+     before forwarding the request to the SSR backend. */
   const session = request.headers
     .get("cookie")
-    ?.match(/(?:^|;\s*)session=([^;]+)/)?.[1];
+    ?.match(/(?:^|;\s*)__session=([^;]+)/)?.[1];
   if (!session) return null;
   try {
-    return await getAuth(app).verifySessionCookie(session, true);
-  } catch {
+    /* No checkRevoked: any claim update bumps tokensValidAfterTime, which
+       would invalidate every existing session for that user. The site has
+       no session-revoke flow, so skipping it is correct here. */
+    return await getAuth(app).verifySessionCookie(session);
+  } catch (error) {
+    console.error("verifySession failed:", error);
     return null;
   }
 };

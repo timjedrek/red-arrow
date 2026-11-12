@@ -109,9 +109,18 @@ import StudentLayout from "../layouts/StudentLayout.astro";
     };
 
     const loadUsers = (filter) =>
-      fetch(`/api/admin/users?filter=${filter}`).then((res) =>
-        res.ok ? res.json() : [],
-      );
+      fetch(`/api/admin/users?filter=${filter}`).then((res) => {
+        if (!res.ok) throw new Error(`Load failed (${res.status})`);
+        return res.json();
+      });
+
+    const showLoadError = (error) => {
+      students.innerHTML = "";
+      const row = document.createElement("p");
+      row.className = "p-2 border-b border-r border-red-600 text-red-600";
+      row.textContent = `Couldn't load list (${error.message}) — try signing out and back in.`;
+      students.appendChild(row);
+    };
 
     const postAction = (action, email) =>
       fetch("/api/admin/users", {
@@ -172,7 +181,7 @@ import StudentLayout from "../layouts/StudentLayout.astro";
             );
             addDashboardTab();
             addStudentsTab();
-            loadUsers("students").then(renderUsers);
+            loadUsers("students").then(renderUsers).catch(showLoadError);
           } else {
             getDoc(doc(db, "users", user.uid)).then((doc) => {
               if (doc.data()?.student) {
