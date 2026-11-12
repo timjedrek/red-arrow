@@ -1,0 +1,11 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      /* No client access: all ePOA audio/PDF reads go through signed URLs
+         minted by /api/epoa/file (instructor-gated). */
+      allow read, write: if false;
+    }
+  }
+}
