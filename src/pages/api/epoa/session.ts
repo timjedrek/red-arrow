@@ -21,7 +21,7 @@ export const POST: APIRoute = async ({ request }) => {
   } catch {
     return json({ error: "Invalid JSON" }, 400);
   }
-  if ((body["data"]?.length ?? 0) > 400_000) return json({ error: "Session too large" }, 413);
+  if (JSON.stringify(body["data"] ?? {}).length > 400_000) return json({ error: "Session too large" }, 413);
 
   const db = getFirestore(app);
   const now = Timestamp.now();

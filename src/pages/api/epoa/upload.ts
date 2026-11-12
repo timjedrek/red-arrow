@@ -76,7 +76,7 @@ export const POST: APIRoute = async ({ request }) => {
         headers: { "Content-Type": "application/json" },
       });
     }
-    if (snap.data()!["instructorId"] !== uid && !isAdmin) {
+    if (snap.data()!["instructorId"] !== claims.uid && !isAdmin) {
       return new Response(JSON.stringify({ error: "Not your session" }), {
         status: 403,
         headers: { "Content-Type": "application/json" },
