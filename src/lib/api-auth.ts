@@ -2,7 +2,7 @@ import { app } from "../firebase/server";
 import { getAuth } from "firebase-admin/auth";
 
 /**
- * Verify the `session` cookie from an incoming request.
+ * Verify the `__session` cookie from an incoming request.
  * Returns the decoded token (with custom claims) or null.
  * `admin` implies `instructor` at call sites.
  */
