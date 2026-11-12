@@ -60,8 +60,15 @@ import StudentLogin from "../components/StudentLogin.astro";
 
   const auth = getAuth(app);
 
-  auth.onAuthStateChanged((user) => {
+  auth.onAuthStateChanged(async (user) => {
     if (user) {
+      /* Mint the __session cookie before leaving — SSR-gated pages and
+         cookie-verified APIs need it (Firebase Hosting only forwards
+         __session). */
+      const idToken = await user.getIdToken();
+      await fetch("/api/auth/signin", {
+        headers: { Authorization: `Bearer ${idToken}` },
+      });
       window.location.href = "/dashboard";
     }
   });
@@ -74,7 +81,11 @@ import StudentLogin from "../components/StudentLogin.astro";
 
     try {
       await signInWithEmailAndPassword(auth, email, password)
-        .then(() => {
+        .then(async (cred) => {
+          const idToken = await cred.user.getIdToken();
+          await fetch("/api/auth/signin", {
+            headers: { Authorization: `Bearer ${idToken}` },
+          });
           window.location.href = "/dashboard";
         })
         .catch((error) => {

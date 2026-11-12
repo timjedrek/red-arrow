@@ -765,6 +765,7 @@ const { name, role, canSign } = Astro.props as Props;
     if (!s) return;
     if (btn.dataset.act === "solo") {
       soloId = s.id;
+      ($("ip-solo-save") as HTMLButtonElement).dataset.id = s.id;
       ($("ip-solo-meta") as HTMLElement).innerHTML = `<b>${esc(s.studentName)}</b> · ${esc(s.tail)} · flight ${esc(s.flightDate)}`;
       ($("ip-solo-err") as HTMLElement).textContent = "";
       ($("ip-solo-attest") as HTMLInputElement).checked = false;
@@ -785,6 +786,7 @@ const { name, role, canSign } = Astro.props as Props;
       openModal("ip-solo-backdrop");
     } else {
       reviewId = s.id;
+      ($("ip-review-save") as HTMLButtonElement).dataset.id = s.id;
       ($("ip-review-meta") as HTMLElement).innerHTML = `<b>${esc(s.studentName)}</b> · ${esc(s.tail)} · flight ${esc(s.flightDate)} · submitted ${fmtDate(s.submittedAt)}`;
       ($("ip-review-notes") as HTMLTextAreaElement).value = "";
       ($("ip-review-err") as HTMLElement).textContent = "";
@@ -809,10 +811,16 @@ const { name, role, canSign } = Astro.props as Props;
 
   $("ip-review-save").addEventListener("click", async () => {
     ($("ip-review-err") as HTMLElement).textContent = "";
+    const id = ($("ip-review-save") as HTMLButtonElement).dataset.id || reviewId;
+    if (!id) {
+      ($("ip-review-err") as HTMLElement).textContent =
+        "Sheet reference lost — close this dialog and open it again.";
+      return;
+    }
     try {
       await api({
         action: "review",
-        id: reviewId,
+        id,
         notes: ($("ip-review-notes") as HTMLTextAreaElement).value,
       });
       closeModal("ip-review-backdrop");
@@ -824,6 +832,12 @@ const { name, role, canSign } = Astro.props as Props;
 
   $("ip-solo-save").addEventListener("click", async () => {
     ($("ip-solo-err") as HTMLElement).textContent = "";
+    const id = ($("ip-solo-save") as HTMLButtonElement).dataset.id || soloId;
+    if (!id) {
+      ($("ip-solo-err") as HTMLElement).textContent =
+        "Sheet reference lost — close this dialog and open it again.";
+      return;
+    }
     const cert = ($("ip-solo-cert") as HTMLInputElement).value.trim();
     const exp = ($("ip-solo-exp") as HTMLInputElement).value.trim();
     const attest = ($("ip-solo-attest") as HTMLInputElement).checked;
@@ -840,7 +854,7 @@ const { name, role, canSign } = Astro.props as Props;
       return;
     }
     try {
-      await api({ action: "solo_sign", id: soloId, cert, certExp: exp, attest: true });
+      await api({ action: "solo_sign", id, cert, certExp: exp, attest: true });
       lastPrefill = { cert, certExp: exp };
       closeModal("ip-solo-backdrop");
       await load();
