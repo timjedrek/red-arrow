@@ -55,6 +55,9 @@ export const POST: APIRoute = async ({ request }) => {
   const action = body["action"] as string;
   const uid = claims.uid;
   const name = (claims.name as string) ?? (claims.email as string) ?? uid;
+  console.log(
+    `prelesson ${action} uid=${uid} instructor=${claims.instructor === true} admin=${claims.admin === true}`,
+  );
 
   const check = (errs: (string | null)[]) => {
     const msg = errs.find(Boolean);
@@ -198,7 +201,10 @@ export const POST: APIRoute = async ({ request }) => {
         return json({ error: "Unknown action" }, 400);
     }
   } catch (error) {
-    console.error(`prelesson ${action} failed:`, error);
+    console.error(
+      `prelesson ${action} failed:`,
+      error instanceof Error ? error.stack : JSON.stringify(error),
+    );
     return json({ error: "Something went wrong" }, 500);
   }
 };
