@@ -57,6 +57,38 @@ import StudentLayout from "../layouts/StudentLayout.astro";
       </p>
     </form>
 
+    <form
+      id="instructor-form"
+      class="hidden flex-col p-5 mx-auto rounded bg-gray-400 w-fit"
+    >
+      <div class="flex gap-5 items-center">
+        <input
+          type="email"
+          placeholder="User email"
+          name="instructor-email"
+          required
+          class="p-2"
+        />
+        <label class="flex items-center gap-2 text-sm font-semibold">
+          <input type="checkbox" name="instructor-toggle" checked />
+          Instructor
+        </label>
+        <button class="bg-black text-white font-semibold p-2"
+          >Set instructor</button
+        >
+      </div>
+      <p
+        class="text-red-600 text-xs mx-auto font-semibold hidden pt-2"
+        id="instructor-error-message"
+      >
+      </p>
+      <p
+        class="text-green-800 text-xs mx-auto font-semibold hidden pt-2"
+        id="instructor-success-message"
+      >
+      </p>
+    </form>
+
     <h2 class="text-3xl lg:text-5xl font-bold text-main-red text-center pt-10">
       Red Arrow Resources
     </h2>
@@ -88,11 +120,8 @@ import StudentLayout from "../layouts/StudentLayout.astro";
       getFirestore,
       collection,
       getDocs,
-      setDoc,
       getDoc,
       doc,
-      where,
-      query,
     } from "firebase/firestore";
     const db = getFirestore(app);
     const auth = getAuth(app);
@@ -133,6 +162,40 @@ import StudentLayout from "../layouts/StudentLayout.astro";
           adminSuccessMessage.textContent = result.data.message ?? "";
           adminErrorMessage.textContent = "";
           adminErrorMessage.classList.add("hidden");
+        }
+      });
+    });
+
+    const instructorSuccessMessage = document.getElementById(
+      "instructor-success-message",
+    ) as HTMLParagraphElement;
+    const instructorErrorMessage = document.getElementById(
+      "instructor-error-message",
+    ) as HTMLParagraphElement;
+
+    const instructorForm = document.getElementById(
+      "instructor-form",
+    ) as HTMLFormElement;
+    instructorForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const email = instructorForm["instructor-email"].value;
+      const instructor = instructorForm["instructor-toggle"].checked;
+      const setInstructorRole = httpsCallable<
+        { email: string; instructor: boolean },
+        { email: string; instructor: boolean; error?: string }
+      >(functions, "setInstructorRole");
+
+      setInstructorRole({ email, instructor }).then((result) => {
+        if (result.data.error) {
+          instructorErrorMessage.classList.remove("hidden");
+          instructorErrorMessage.textContent = result.data.error;
+          instructorSuccessMessage.textContent = "";
+          instructorSuccessMessage.classList.add("hidden");
+        } else {
+          instructorSuccessMessage.classList.remove("hidden");
+          instructorSuccessMessage.textContent = `${email} instructor: ${instructor}`;
+          instructorErrorMessage.textContent = "";
+          instructorErrorMessage.classList.add("hidden");
         }
       });
     });
@@ -239,6 +302,8 @@ import StudentLayout from "../layouts/StudentLayout.astro";
             // fileUploadForm.classList.add("flex");
             adminForm.classList.remove("hidden");
             adminForm.classList.add("flex");
+            instructorForm.classList.remove("hidden");
+            instructorForm.classList.add("flex");
             // allFiles.classList.remove("hidden");
             // allFiles.classList.add("grid");
             setupDashboard(user, true);
@@ -267,26 +332,9 @@ import StudentLayout from "../layouts/StudentLayout.astro";
             });
           }
         });
-
-        createFirebaseUser(user);
       } else {
         window.location.href = "/signin";
       }
     });
-
-    const createFirebaseUser = (user) => {
-      const userRef = doc(db, "users", user.uid);
-      getDoc(userRef).then((doc) => {
-        if (!doc.exists()) {
-          setDoc(userRef, {
-            email: user.email,
-            name: user.displayName,
-            student: false,
-            uid: user.uid,
-            pending: true,
-          });
-        }
-      });
-    };
   </script>
 </StudentLayout>

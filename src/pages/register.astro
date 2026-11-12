@@ -47,67 +47,27 @@ import StudentLogin from "../components/StudentLogin.astro";
 </StudentLayout>
 
 <script>
-  import {
-    getAuth,
-    createUserWithEmailAndPassword,
-    updateProfile,
-  } from "firebase/auth";
-  import { app } from "../firebase/client";
-  import {
-    getFirestore,
-    collection,
-    getDocs,
-    setDoc,
-    doc,
-  } from "firebase/firestore";
-  const auth = getAuth(app);
-  const db = getFirestore(app);
-
-  // auth.onAuthStateChanged((user) => {
-  //   if (user) {
-  //     window.location.href = "/dashboard";
-  //   }
-  // });
-
   const handleRegistration = async (event) => {
     event.preventDefault();
 
     const form = event.target;
     const formData = new FormData(form);
-    const email = formData.get("email") as string;
-    const password = formData.get("password") as string;
-    const name = formData.get("name") as string;
 
     try {
-      await createUserWithEmailAndPassword(auth, email, password)
-        .then(async (userCredential) => {
-          await updateProfile(userCredential.user, { displayName: name }).then(
-            async () => {
-              await setDoc(doc(db, "users", userCredential.user.uid), {
-                email,
-                name,
-                uid: userCredential.user.uid,
-                student: false,
-                pending: true,
-              })
-                .then(() => {
-                  window.location.href = "/dashboard";
-                })
-                .catch((error) => {
-                  console.error("Error adding document: ", error);
-                });
-            },
-          );
-        })
-        .catch((error) => {
-          const errorMessage = error.message;
-          const errorElement = document.getElementById(
-            "error-message",
-          ) as HTMLParagraphElement;
-          errorElement.textContent = errorMessage;
-        });
+      const response = await fetch("/api/auth/register", {
+        method: "POST",
+        body: formData,
+      });
+      if (response.ok) {
+        window.location.href = "/signin";
+      } else {
+        const errorElement = document.getElementById(
+          "error-message",
+        ) as HTMLParagraphElement;
+        errorElement.textContent = await response.text();
+      }
     } catch (error) {
-      console.error("Registration failed:", error.message);
+      console.error("Registration failed:", (error as Error).message);
     }
   };
 
