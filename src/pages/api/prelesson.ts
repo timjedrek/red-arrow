@@ -4,6 +4,7 @@ import { app } from "../../firebase/server";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { verifySession } from "../../lib/api-auth";
+import { notifyInstructor } from "../../lib/prelesson/notify";
 import {
   validBodySize,
   validCert,
@@ -36,7 +37,7 @@ const json = (data: unknown, status = 200) =>
     headers: { "Content-Type": "application/json" },
   });
 
-export const POST: APIRoute = async ({ request }) => {
+export const POST: APIRoute = async ({ request, url }) => {
   const claims = await verifySession(request);
   if (!claims) return json({ error: "Sign in required" }, 401);
 
@@ -97,6 +98,16 @@ export const POST: APIRoute = async ({ request }) => {
           ip,
           ipHash: createHash("sha256").update(ip).digest("hex"),
         });
+        await notifyInstructor(
+          {
+            instructorUid: instructor.uid,
+            studentName: (userSnap.data()!["name"] as string) ?? name,
+            flightDate: body["flightDate"] as string,
+            tail: body["tail"] as string,
+            sheetId: id,
+          },
+          url.origin,
+        );
         return json({ ok: true, id });
       }
 
