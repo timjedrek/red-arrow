@@ -32,17 +32,14 @@ export const GET: APIRoute = async ({ request }) => {
       .limit(100) as FirebaseFirestore.Query;
     if (!isAdmin) q = q.where("instructorId", "==", claims.uid);
     const snap = await q.get();
+    /* Full session objects — the legacy refreshList merges remote by id with
+       the localStorage copy and expects complete documents, not summaries. */
     const sessions = snap.docs.map((d) => {
-      const s = d.data();
+      const s = d.data() as Record<string, unknown>;
       return {
         id: d.id,
-        poa: s["poa"] ?? null,
-        poaCode: s["poaCode"] ?? null,
-        applicant: s["applicant"] ?? null,
-        date: s["date"] ?? null,
-        aircraft: s["aircraft"] ?? null,
-        status: s["status"] ?? "draft",
-        outcome: s["outcome"] ?? null,
+        ...s,
+        createdAt: iso(s["createdAt"]),
         updatedAt: iso(s["updatedAt"]),
       };
     });
