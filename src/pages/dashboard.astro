@@ -30,6 +30,14 @@ import StudentLayout from "../layouts/StudentLayout.astro";
       </form> -->
     </div>
 
+    <div id="instructor-tools" class="hidden px-5 pb-2 text-center">
+      <a
+        href="/instructor"
+        class="inline-block bg-main-red text-white font-semibold p-5 rounded-md text-xl w-full max-w-2xl hover:scale-[1.02] duration-200"
+        >Instructor tools → Pre-lesson sheets, phase checks &amp; archives</a
+      >
+    </div>
+
     <h2 class="text-3xl lg:text-5xl font-bold text-main-red text-center pt-10">
       Red Arrow Resources
     </h2>
@@ -171,7 +179,14 @@ import StudentLayout from "../layouts/StudentLayout.astro";
     auth.onAuthStateChanged((user) => {
       if (user) {
         user.getIdTokenResult(true).then((idTokenResult) => {
-          if (idTokenResult.claims.admin) {
+          const claims = idTokenResult.claims;
+          const instructorTools = document.getElementById(
+            "instructor-tools",
+          ) as HTMLDivElement;
+          if (claims.instructor || claims.admin) {
+            instructorTools.classList.remove("hidden");
+          }
+          if (claims.admin) {
             // fileUploadForm.classList.remove("hidden");
             // fileUploadForm.classList.add("flex");
             const adminTab = document.createElement("a");

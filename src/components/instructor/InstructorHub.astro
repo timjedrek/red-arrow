@@ -1,0 +1,387 @@
+---
+export interface Props {
+  name: string;
+  role: "instructor" | "admin";
+}
+const { name, role } = Astro.props as Props;
+---
+
+<div class="ip">
+  <header class="bar">
+    <div class="mark">
+      <svg class="plane" width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path
+          d="M21.7 3.3a1 1 0 0 0-1.05-.23l-17 6.5a1 1 0 0 0-.05 1.86l4.9 2.1 1.9 5.7a1 1 0 0 0 1.82.2l2.2-3.6 4.2 1.8a1 1 0 0 0 1.35-.75l2-12a1 1 0 0 0-.27-.58Z"
+          fill="currentColor"
+        ></path>
+      </svg>
+      <div>
+        <b>Red Arrow Flight Academy</b>
+        <span>Instructor Portal</span>
+      </div>
+    </div>
+    <div class="clock" id="ip-clock">--:--:--</div>
+    <span class="rolechip">{role}</span>
+    <button class="btn" id="ip-signout" type="button">Sign out</button>
+  </header>
+
+  <main class="wrap">
+    <h1 class="ip-title">Welcome back, {name}</h1>
+    <p class="sub">
+      Instructor tools for flight training operations. New apps land here as
+      they are built — the current rollout is on staging first, then the live
+      site.
+    </p>
+
+    <div class="apps">
+      <a class="app" href="/instructor/prelesson" data-soon="1">
+        <div class="apphead">
+          <h2>Pre-Lesson</h2>
+          <span class="pill g2">In build</span>
+        </div>
+        <p>
+          Submit and review pre-lesson sheets. Instructors sign off on student
+          solo requests with certificate capture.
+        </p>
+        <span class="appcta dim">Opening soon on staging →</span>
+      </a>
+
+      <a class="app" href="/instructor/epoa" data-soon="1">
+        <div class="apphead">
+          <h2>ePOA v2</h2>
+          <span class="pill g2">In build</span>
+        </div>
+        <p>
+          Record phase checks with automatic 5-minute audio segments, grade
+          each segment, and finalize into an archived PDF.
+        </p>
+        <span class="appcta dim">Opening soon on staging →</span>
+      </a>
+
+      <a class="app" href="/instructor/epoa/archive" data-soon="1">
+        <div class="apphead">
+          <h2>Archives</h2>
+          <span class="pill g2">In build</span>
+        </div>
+        <p>
+          Finalized phase checks with per-segment audio, transcripts, and
+          signed reports for download.
+        </p>
+        <span class="appcta dim">Opening soon on staging →</span>
+      </a>
+    </div>
+
+    <div class="card note">
+      <div class="cardbody">
+        <p>
+          <strong>Need the current phase-check recorder?</strong> The legacy
+          ePOA app is still available at
+          <a href="/epoa"><span class="mono">/epoa</span></a> until the new
+          version replaces it.
+        </p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<style>
+  .ip {
+    --bg: #f4f2ed;
+    --surface: #ffffff;
+    --surface-2: #ebe7df;
+    --surface-3: #e1dcd2;
+    --text: #15191c;
+    --text-2: #48525a;
+    --text-3: #7a848c;
+    --line: #d8d2c7;
+    --line-2: #bfb7a9;
+    --accent: #ae2126;
+    --accent-2: #8e1a1f;
+    --accent-soft: #f7e6e4;
+    --g3: #2c7355;
+    --g3-soft: #e3efe9;
+    --g2: #9a6a0c;
+    --g2-soft: #f7edd8;
+    --g1: #ae2126;
+    --g1-soft: #f8e4e3;
+    --focus: #1d5e8c;
+    --shadow: 0 1px 2px rgba(20, 25, 28, 0.06), 0 8px 24px -12px rgba(20, 25, 28, 0.14);
+    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --disp: "Archivo", "IBM Plex Sans", sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  @media (prefers-color-scheme: dark) {
+    .ip {
+      --bg: #101315;
+      --surface: #181c1f;
+      --surface-2: #22272b;
+      --surface-3: #2c3237;
+      --text: #e9e5dd;
+      --text-2: #afb7bd;
+      --text-3: #818b92;
+      --line: #2e353a;
+      --line-2: #414a51;
+      --accent: #e8565b;
+      --accent-2: #f07a7e;
+      --accent-soft: #3a1e20;
+      --g3: #6bc49b;
+      --g3-soft: #1d3229;
+      --g2: #dda93f;
+      --g2-soft: #332a15;
+      --g1: #e8565b;
+      --g1-soft: #3a1e20;
+      --focus: #69aedc;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 28px -14px rgba(0, 0, 0, 0.6);
+    }
+  }
+  .ip * {
+    box-sizing: border-box;
+  }
+  .ip button {
+    font: inherit;
+  }
+  .ip a {
+    color: inherit;
+  }
+  .ip :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .ip h1,
+  .ip h2 {
+    font-family: var(--disp);
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  .ip p {
+    margin: 0;
+  }
+  .mono {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .dim {
+    color: var(--text-3);
+  }
+
+  /* top bar */
+  .bar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    align-items: center;
+  }
+  .mark {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-right: auto;
+    min-width: 0;
+  }
+  .mark .plane {
+    color: var(--accent);
+    flex: none;
+  }
+  .mark b {
+    font-family: var(--disp);
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    display: block;
+  }
+  .mark span {
+    font-size: 11.5px;
+    color: var(--text-3);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    display: block;
+    margin-top: -2px;
+  }
+  .clock {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 19px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+  .rolechip {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+  }
+
+  /* buttons */
+  .btn {
+    border: 1px solid var(--line-2);
+    background: var(--surface-2);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: var(--shadow);
+    text-decoration: none;
+  }
+  .btn:hover {
+    background: var(--surface-3);
+  }
+
+  /* layout */
+  .wrap {
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 22px 16px 40px;
+  }
+  h1.ip-title {
+    font-size: 26px;
+  }
+  .sub {
+    color: var(--text-2);
+    margin: 4px 0 20px;
+    font-size: 14.5px;
+    max-width: 60ch;
+  }
+
+  /* app launcher cards */
+  .apps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  @media (max-width: 900px) {
+    .apps {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .app {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-top: 4px solid var(--accent);
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: var(--shadow);
+    text-decoration: none;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .app:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 2px 4px rgba(20, 25, 28, 0.08), 0 14px 30px -12px rgba(20, 25, 28, 0.2);
+  }
+  .app[data-soon] {
+    cursor: default;
+    border-top-color: var(--line-2);
+  }
+  .app[data-soon]:hover {
+    transform: none;
+    box-shadow: var(--shadow);
+  }
+  .apphead {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .apphead h2 {
+    font-size: 17px;
+  }
+  .app p {
+    color: var(--text-2);
+    font-size: 13.5px;
+    flex: 1;
+  }
+  .appcta {
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  /* note card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    margin-top: 18px;
+    max-width: 560px;
+  }
+  .cardbody {
+    padding: 14px 18px;
+    font-size: 13.5px;
+    color: var(--text-2);
+  }
+  .cardbody a {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* pills */
+  .pill {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line-2);
+    color: var(--text-2);
+    white-space: nowrap;
+  }
+  .pill.g2 {
+    background: var(--g2-soft);
+    border-color: var(--g2);
+    color: var(--g2);
+    font-weight: 600;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .app,
+    .app:hover {
+      transition: none;
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  const clock = document.getElementById("ip-clock");
+  const tick = () => {
+    if (clock) clock.textContent = new Date().toLocaleTimeString("en-US", { hour12: false });
+  };
+  tick();
+  setInterval(tick, 1000);
+
+  document.getElementById("ip-signout")?.addEventListener("click", async () => {
+    await fetch("/api/auth/signout", { redirect: "follow" });
+    window.location.href = "/";
+  });
+</script>
