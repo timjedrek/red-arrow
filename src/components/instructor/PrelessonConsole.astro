@@ -377,7 +377,9 @@ const { name, role, canSign } = Astro.props as Props;
     border-collapse: collapse;
     font-size: 14px;
   }
-  th {
+  /* Table rows/cells are built client-side, so cell rules must be
+     :global — scoped selectors never match runtime-created nodes. */
+  table :global(th) {
     font-size: 11px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -387,26 +389,26 @@ const { name, role, canSign } = Astro.props as Props;
     border-bottom: 1px solid var(--line);
     font-weight: 600;
   }
-  td {
+  table :global(td) {
     padding: 12px 14px;
     border-bottom: 1px solid var(--line);
     vertical-align: middle;
   }
-  th:first-child,
-  td:first-child {
+  table :global(th:first-child),
+  table :global(td:first-child) {
     padding-left: 20px;
   }
-  tr:last-child td {
+  table :global(tr:last-child td) {
     border-bottom: none;
   }
-  tbody tr:hover td {
+  table :global(tbody tr:hover td) {
     background: var(--surface-2);
   }
-  .rowend {
+  table :global(.rowend) {
     text-align: right;
     white-space: nowrap;
   }
-  .pill {
+  table :global(.pill) {
     display: inline-block;
     font-family: var(--mono);
     font-size: 11px;
@@ -417,24 +419,24 @@ const { name, role, canSign } = Astro.props as Props;
     color: var(--text-2);
     white-space: nowrap;
   }
-  .pill.g1 {
+  table :global(.pill.g1) {
     background: var(--g1-soft);
     border-color: var(--g1);
     color: var(--g1);
     font-weight: 600;
   }
-  .pill.g2 {
+  table :global(.pill.g2) {
     background: var(--g2-soft);
     border-color: var(--g2);
     color: var(--g2);
     font-weight: 600;
   }
-  .pill.g3 {
+  table :global(.pill.g3) {
     background: var(--g3-soft);
     border-color: var(--g3);
     color: var(--g3);
   }
-  .rowbtns {
+  table :global(.rowbtns) {
     display: inline-flex;
     gap: 6px;
   }
@@ -491,6 +493,40 @@ const { name, role, canSign } = Astro.props as Props;
   .btn.sm.ghostx:hover {
     color: var(--text);
     background: var(--surface-2);
+  }
+  /* Runtime-created buttons inside the table need global variants too */
+  table :global(.mono) {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+  table :global(.btn) {
+    border: 1px solid var(--line-2);
+    background: var(--surface-2);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    box-shadow: var(--shadow);
+  }
+  table :global(.btn:hover) {
+    background: var(--surface-3);
+  }
+  table :global(.btn.primary) {
+    background: var(--accent);
+    border-color: var(--accent-2);
+    color: #fff;
+  }
+  table :global(.btn.primary:hover) {
+    background: var(--accent-2);
+  }
+  table :global(.btn.sm) {
+    padding: 6px 12px;
+    font-size: 13px;
   }
 
   .modal-backdrop {
