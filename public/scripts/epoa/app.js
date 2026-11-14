@@ -621,7 +621,6 @@ const dur = ms => { const m=Math.round(ms/60000); return m<60 ? m+' min' : Math.
 const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const today = () => { const d=new Date(); return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()); };
 const GL = {3:'Pass', 2:'Minor', 1:'Retest'};
-const MARK = '<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M2 13.5 19 3.2l-3.6 9.1 4.4 1.1-15.2 6 3.1-5.3z" fill="var(--accent)"/></svg>';
 const PAUSE_LIMIT = 5*60*1000;
 const SEG_MS = 5*60*1000;
 
@@ -637,6 +636,72 @@ const LocalAudio = {};   /* seq -> Blob, when assets storage is unavailable */
 /* ===================== storage ===================== */
 function lsGet(){ try{ return JSON.parse(localStorage.getItem('epoa.sessions')||'{}'); }catch(e){ return {}; } }
 function lsPut(s){ try{ const m=lsGet(); m[s.id]=s; localStorage.setItem('epoa.sessions', JSON.stringify(m)); }catch(e){} }
+
+/* ---- offline segment queue (IndexedDB) ----
+   Every segment is persisted to IDB the instant it lands, so a refresh,
+   crash or offline stretch can never lose audio. Uploads retry in the
+   background; the queue drains on boot and whenever the network returns. */
+let _idbP = null;
+function idbOpen(){
+  if (_idbP) return _idbP;
+  _idbP = new Promise((res, rej)=>{
+    const rq = indexedDB.open('epoa.audio', 1);
+    rq.onupgradeneeded = () => rq.result.createObjectStore('segs', { keyPath: 'key' });
+    rq.onsuccess = () => res(rq.result);
+    rq.onerror = () => rej(rq.error);
+  });
+  return _idbP;
+}
+function idbTx(mode, fn){
+  return idbOpen().then(db => new Promise((res, rej)=>{
+    const tx = db.transaction('segs', mode);
+    const rq = fn(tx.objectStore('segs'));
+    tx.oncomplete = () => res(rq && rq.result);
+    tx.onerror = () => rej(tx.error);
+  }));
+}
+const idbPut    = (rec)  => idbTx('readwrite', st => st.put(rec));
+const idbDelete = (key)  => idbTx('readwrite', st => st.delete(key));
+const idbAll    = ()     => idbTx('readonly',  st => st.getAll());
+
+let _pendingBanner = null;
+function pendingBanner(n){
+  if (n > 0){
+    if (!_pendingBanner){
+      _pendingBanner = document.createElement('div');
+      _pendingBanner.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99;padding:9px 14px;background:#7a1f22;color:#fff;font:600 13px sans-serif;text-align:center;';
+      document.body.appendChild(_pendingBanner);
+    }
+    _pendingBanner.textContent = n + ' recording segment' + (n===1?'':'s') + ' not yet uploaded — they will retry automatically.';
+    _pendingBanner.hidden = false;
+  } else if (_pendingBanner){ _pendingBanner.hidden = true; }
+}
+
+/* Try to upload every queued segment; drain as the network allows. */
+let _retrying = false;
+async function retryPending(){
+  if (_retrying) return; _retrying = true;
+  try {
+    const rows = await idbAll();
+    pendingBanner(rows.length);
+    for (const rec of rows){
+      try {
+        const r = await fetch('/api/epoa/upload', {
+          method:'POST', credentials:'include',
+          headers:{'Content-Type':rec.mime, 'x-session-id':rec.sessionId, 'x-kind':'seg', 'x-seq':String(rec.seq)},
+          body: rec.blob
+        });
+        if (!r.ok) break; /* server-side problem — stop, try later */
+        await idbDelete(rec.key);
+        const s = St.list.find(x=>x.id===rec.sessionId);
+        const row = s && s.audio && s.audio.find(a=>a.seq===rec.seq && !a.uploaded);
+        if (row){ row.uploaded = true; row.ext = (rec.mime.indexOf('mp4')>-1?'m4a':'webm'); lsPut(s); }
+        pendingBanner((await idbAll()).length);
+      } catch(e){ break; } /* offline — stop, try later */
+    }
+  } finally { _retrying = false; }
+}
+window.addEventListener('online', retryPending);
 
 let saveTimer=null, saving=false;
 function save(now){
@@ -807,8 +872,10 @@ async function storeSeg(blob, ms){
   const seq = ++Rec.seq;
   const row = {seq, startedAt:new Date(Date.now()-ms).toISOString(), ms, bytes:blob.size};
   LocalAudio[seq] = blob;
+  const mime = (Rec.mime.indexOf('mp4')>-1 ? 'audio/mp4' : 'audio/webm');
+  /* persist first — a refresh/crash/offline stretch can never lose audio */
+  idbPut({ key: St.s.id+':'+seq, sessionId: St.s.id, seq, blob, mime }).catch(()=>{});
   try {
-    const mime = (Rec.mime.indexOf('mp4')>-1 ? 'audio/mp4' : 'audio/webm');
     const r = await fetch('/api/epoa/upload', {
       method:'POST', credentials:'include',
       headers:{'Content-Type':mime, 'x-session-id':St.s.id, 'x-kind':'seg', 'x-seq':String(seq)},
@@ -817,9 +884,11 @@ async function storeSeg(blob, ms){
     if (!r.ok){ const j = await r.json().catch(()=>({})); throw {code: j.error || ('http_'+r.status)}; }
     row.uploaded = true;
     row.ext = (mime.indexOf('mp4')>-1 ? 'm4a' : 'webm');
+    idbDelete(St.s.id+':'+seq).then(()=>idbAll().then(rows=>pendingBanner(rows.length))).catch(()=>{});
   } catch(e){
     row.failed = (e && e.code) || 'upload_error';
-    flash('Segment '+seq+' did not upload ('+row.failed+'). Download it from the debrief screen before closing this page.','warn');
+    flash('Segment '+seq+' did not upload ('+row.failed+'). It is saved on this device and will retry automatically.','warn');
+    idbAll().then(rows=>pendingBanner(rows.length)).catch(()=>{});
   }
   St.s.audio.push(row); save(true);
   if (St.view==='done') render(); else if (St.view==='run') patchBar();
@@ -1131,10 +1200,7 @@ function barHTML(){
   } else {
     right = '<button class="btn sm primary" data-act="new">New phase check</button>';
   }
-  const sub = (St.view==='run'||St.view==='done') && s
-    ? esc(s.poaCode+' · '+s.poaName+' — '+(s.applicant||'applicant'))
-    : 'Electronic plan of action';
-  return '<div class="mark">'+MARK+'<span style="min-width:0"><b>Red Arrow ePOA</b><span>'+sub+'</span></span></div>'+right;
+  return right;
 }
 
 /* ===================== render: ACS element ===================== */
@@ -2027,6 +2093,13 @@ render();
   try { St.me.name = localStorage.getItem('epoa.ci') || ''; } catch(e){}
   render();
   await refreshList();
+  /* restore queued segments from previous sessions into the playback cache */
+  try {
+    const rows = await idbAll();
+    pendingBanner(rows.length);
+    for (const rec of rows){ LocalAudio[rec.seq] = rec.blob; }
+  } catch(e){}
+  retryPending();
   /* push anything this browser saved while the sheet was unreachable */
   const mine = Object.keys(local).map(k=>local[k]).filter(x=>x && x.status && x.status!=='draft');
   if (Api.ok && mine.length){

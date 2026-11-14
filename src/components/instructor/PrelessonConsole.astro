@@ -1,5 +1,7 @@
 ---
 /* Pre-lesson instructor console — ePOA design system (shared with the hub). */
+import PortalBar from "./PortalBar.astro";
+
 interface Props {
   name: string;
   role: "instructor" | "admin";
@@ -9,24 +11,7 @@ const { name, role, canSign } = Astro.props as Props;
 ---
 
 <div class="ip" data-can-sign={String(canSign)}>
-  <header class="bar">
-    <div class="mark">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path
-          d="M21 4L3 11l6 2.5L11.5 20 14 14.5 21 4Z"
-          stroke="currentColor"
-          stroke-width="1.6"
-          stroke-linejoin="round"></path>
-      </svg>
-      <div>
-        <b>Red Arrow Flight Academy</b>
-        <span>Pre-Lesson Console</span>
-      </div>
-    </div>
-    <div class="clock mono" id="ip-clock">--:--:--<small>Local</small></div>
-    <span class="rolechip">{name} · {role}</span>
-    <button class="btn sm" id="ip-signout" type="button">Sign out</button>
-  </header>
+  <PortalBar name={name} role={role} sub="Pre-Lesson Console" back />
 
   <main class="wrap">
     <h1 class="ip-title">Pre-Lesson sheets</h1>
@@ -306,6 +291,7 @@ const { name, role, canSign } = Astro.props as Props;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
     margin-bottom: 18px;
+    padding-top: 22px;
   }
   @media (max-width: 720px) {
     .stats {
@@ -405,6 +391,10 @@ const { name, role, canSign } = Astro.props as Props;
     padding: 12px 14px;
     border-bottom: 1px solid var(--line);
     vertical-align: middle;
+  }
+  th:first-child,
+  td:first-child {
+    padding-left: 20px;
   }
   tr:last-child td {
     border-bottom: none;
@@ -865,22 +855,6 @@ const { name, role, canSign } = Astro.props as Props;
     } catch (e) {
       ($("ip-solo-err") as HTMLElement).textContent = (e as Error).message;
     }
-  });
-
-  /* clock */
-  const tick = () => {
-    ($("ip-clock") as HTMLElement).childNodes[0].textContent = new Date().toLocaleTimeString(
-      "en-US",
-      { hour12: false },
-    );
-  };
-  tick();
-  setInterval(tick, 1000);
-
-  /* sign out */
-  $("ip-signout").addEventListener("click", async () => {
-    await fetch("/api/auth/signout");
-    window.location.href = "/signin";
   });
 
   load();

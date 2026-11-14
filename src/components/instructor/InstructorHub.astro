@@ -1,4 +1,6 @@
 ---
+import PortalBar from "./PortalBar.astro";
+
 export interface Props {
   name: string;
   role: "instructor" | "admin";
@@ -7,23 +9,7 @@ const { name, role } = Astro.props as Props;
 ---
 
 <div class="ip">
-  <header class="bar">
-    <div class="mark">
-      <svg class="plane" width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path
-          d="M21.7 3.3a1 1 0 0 0-1.05-.23l-17 6.5a1 1 0 0 0-.05 1.86l4.9 2.1 1.9 5.7a1 1 0 0 0 1.82.2l2.2-3.6 4.2 1.8a1 1 0 0 0 1.35-.75l2-12a1 1 0 0 0-.27-.58Z"
-          fill="currentColor"
-        ></path>
-      </svg>
-      <div>
-        <b>Red Arrow Flight Academy</b>
-        <span>Instructor Portal</span>
-      </div>
-    </div>
-    <div class="clock" id="ip-clock">--:--:--</div>
-    <span class="rolechip">{role}</span>
-    <button class="btn" id="ip-signout" type="button">Sign out</button>
-  </header>
+  <PortalBar name={name} role={role} sub="Instructor Portal" />
 
   <main class="wrap">
     <h1 class="ip-title">Welcome back, {name}</h1>
@@ -173,85 +159,6 @@ const { name, role } = Astro.props as Props;
     color: var(--text-3);
   }
 
-  /* top bar */
-  .bar {
-    position: sticky;
-    top: 0;
-    z-index: 40;
-    background: var(--surface);
-    border-bottom: 1px solid var(--line);
-    padding: 10px 16px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px 14px;
-    align-items: center;
-  }
-  .mark {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    margin-right: auto;
-    min-width: 0;
-  }
-  .mark .plane {
-    color: var(--accent);
-    flex: none;
-  }
-  .mark b {
-    font-family: var(--disp);
-    font-weight: 800;
-    font-size: 14px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    white-space: nowrap;
-    display: block;
-  }
-  .mark span {
-    font-size: 11.5px;
-    color: var(--text-3);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    display: block;
-    margin-top: -2px;
-  }
-  .clock {
-    font-family: var(--mono);
-    font-variant-numeric: tabular-nums;
-    font-size: 19px;
-    font-weight: 500;
-    letter-spacing: -0.02em;
-  }
-  .rolechip {
-    font-family: var(--mono);
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    padding: 3px 10px;
-    border-radius: 999px;
-    background: var(--accent);
-    color: #fff;
-  }
-
-  /* buttons */
-  .btn {
-    border: 1px solid var(--line-2);
-    background: var(--surface-2);
-    color: var(--text);
-    border-radius: 8px;
-    padding: 8px 14px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    box-shadow: var(--shadow);
-    text-decoration: none;
-  }
-  .btn:hover {
-    background: var(--surface-3);
-  }
-
   /* layout */
   .wrap {
     width: 100%;
@@ -274,6 +181,7 @@ const { name, role } = Astro.props as Props;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 14px;
+    padding-top: 22px;
   }
   @media (max-width: 900px) {
     .apps {
@@ -372,16 +280,3 @@ const { name, role } = Astro.props as Props;
   }
 </style>
 
-<script>
-  const clock = document.getElementById("ip-clock");
-  const tick = () => {
-    if (clock) clock.textContent = new Date().toLocaleTimeString("en-US", { hour12: false });
-  };
-  tick();
-  setInterval(tick, 1000);
-
-  document.getElementById("ip-signout")?.addEventListener("click", async () => {
-    await fetch("/api/auth/signout", { redirect: "follow" });
-    window.location.href = "/";
-  });
-</script>

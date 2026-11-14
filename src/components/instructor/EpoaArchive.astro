@@ -1,6 +1,8 @@
 ---
 /* ePOA archive — finalized sessions, audio playback + PDF downloads.
    Same design system as the prelesson console. */
+import PortalBar from "./PortalBar.astro";
+
 interface Props {
   name: string;
   role: "instructor" | "admin";
@@ -9,23 +11,7 @@ const { name, role } = Astro.props as Props;
 ---
 
 <div class="ip">
-  <header class="bar">
-    <div class="mark">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path
-          d="M21 4L3 11l6 2.5L11.5 20 14 14.5 21 4Z"
-          stroke="currentColor"
-          stroke-width="1.6"
-          stroke-linejoin="round"></path>
-      </svg>
-      <div>
-        <b>Red Arrow Flight Academy</b>
-        <span>Phase-Check Archive</span>
-      </div>
-    </div>
-    <span class="rolechip">{name} · {role}</span>
-    <a class="btn sm" href="/instructor">Back to portal</a>
-  </header>
+  <PortalBar name={name} role={role} sub="Phase-Check Archive" back />
 
   <main class="wrap">
     <h1 class="ip-title">Archived phase checks</h1>

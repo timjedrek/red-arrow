@@ -3,9 +3,6 @@
  */
 
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
-const { onDocumentCreated } = require("firebase-functions/v2/firestore");
-const { defineSecret } = require("firebase-functions/params");
-const nodemailer = require("nodemailer");
 const admin = require("firebase-admin");
 admin.initializeApp();
 
@@ -38,44 +35,3 @@ exports.addAdminRoleSecondGen = onCall(async (request) => {
     return { error: error.message || "Failed to add admin role." };
   }
 });
-
-
-/**
- * Sends queued `mail` documents via SMTP (self-managed Trigger Email).
- * Site code writes mail/{id} = { to, message: { subject, text?, html? } }.
- * SMTP connection string lives in the SMTP_URI secret, e.g.
- *   smtp://user%40domain.com:PASSWORD@smtp.office365.com:587
- */
-exports.sendQueuedMail = onDocumentCreated(
-  { document: "mail/{id}", secrets: [SMTP_URI] },
-  async (event) => {
-    const snap = event.data;
-    if (!snap) return;
-    const mail = snap.data();
-    if (!mail?.to || !mail?.message) {
-      console.error("sendQueuedMail: doc missing to/message, skipping");
-      return;
-    }
-    try {
-      const transport = nodemailer.createTransport(SMTP_URI.value());
-      const info = await transport.sendMail({
-        from: mail.from,
-        to: Array.isArray(mail.to) ? mail.to.join(", ") : mail.to,
-        subject: mail.message.subject ?? "(no subject)",
-        text: mail.message.text,
-        html: mail.message.html,
-      });
-      await snap.ref.update({
-        status: "sent",
-        deliveredMessageId: info.messageId,
-        deliveredAt: admin.firestore.FieldValue.serverTimestamp(),
-      });
-      console.log(`sendQueuedMail: sent ${event.params.id} -> ${info.messageId}`);
-    } catch (error) {
-      console.error(`sendQueuedMail: failed for ${event.params.id}:`, error);
-      await snap.ref
-        .update({ status: "error", error: String(error.message ?? error) })
-        .catch(() => {});
-    }
-  }
-);

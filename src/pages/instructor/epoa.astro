@@ -1,12 +1,14 @@
 ---
 export const prerender = false;
 import { verifySession } from "../../lib/api-auth";
+import PortalBar from "../../components/instructor/PortalBar.astro";
 
 const claims = await verifySession(Astro.request);
 const isInstructor = claims && (claims.instructor === true || claims.admin === true);
 if (!isInstructor) return Astro.redirect("/signin");
 
 const name = (claims!.name as string) ?? (claims!.email as string) ?? "";
+const role = claims!.admin === true ? "admin" : "instructor";
 ---
 
 <!doctype html>
@@ -74,7 +76,6 @@ p{margin:0}
 
 /* ---------- top bar ---------- */
 .bar{
-  position:sticky; top:env(safe-area-inset-top,0px); z-index:40;
   background:var(--surface); border-bottom:1px solid var(--line);
   padding:10px 16px; display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center;
 }
@@ -347,8 +348,9 @@ label.kc code{font-family:var(--mono); font-size:12px; background:var(--surface-
 
     </style>
   </head>
-  <body>
+  <body style="margin:0">
     <div class="app">
+      <PortalBar name={name} role={role} sub="ePOA Recorder" back />
       <header class="bar" id="bar"></header>
       <main id="main" style="flex: 1"></main>
       <footer class="foot" id="foot" hidden></footer>
