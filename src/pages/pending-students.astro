@@ -178,7 +178,7 @@ const links = [
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action, uid }),
       }).then(async (res) => {
-        let data = {};
+        let data: { error?: string } = {};
         try {
           data = await res.json();
         } catch {
