@@ -84,7 +84,7 @@ const links = [
       </h2>
       <div
         id="students"
-        class="grid grid-cols-2 border-t border-l border-black my-10 text-xs md:text-base max-w-5xl mx-auto break-all"
+        class="grid grid-cols-3 border-t border-l border-black my-10 text-xs md:text-base max-w-5xl mx-auto break-all"
       >
         <p class="p-2 border-b border-r border-black font-bold uppercase">
           Full Name
@@ -92,16 +92,68 @@ const links = [
         <p class="p-2 border-b border-r border-black font-bold uppercase">
           Email
         </p>
+        <p class="p-2 border-b border-r border-black font-bold uppercase">
+          Actions
+        </p>
         {
-          users.map((u) => [
-            <p class="p-2 border-b border-r border-black break-all">
-              {String(u["name"] ?? "")}
-            </p>,
-            <p class="p-2 border-b border-r border-black break-all">
-              {String(u["email"] ?? "")}
-            </p>,
-          ])
+          users.map((u) => {
+            const email = String(u["email"] ?? "");
+            return [
+              <p class="p-2 border-b border-r border-black break-all">
+                {String(u["name"] ?? "")}
+              </p>,
+              <p class="p-2 border-b border-r border-black break-all">
+                {email}
+              </p>,
+              <div class="p-2 border-b border-r border-black flex gap-2 items-center">
+                <button
+                  type="button"
+                  data-action="approve"
+                  data-email={email}
+                  class="bg-green-700 text-white font-semibold px-3 py-1 rounded hover:bg-green-800"
+                >
+                  Add
+                </button>
+                <button
+                  type="button"
+                  data-action="trash"
+                  data-email={email}
+                  class="bg-main-red text-white font-semibold px-3 py-1 rounded hover:opacity-90"
+                >
+                  Trash
+                </button>
+              </div>,
+            ];
+          })
         }
+      </div>
+    </div>
+  </div>
+
+  <div
+    id="trash-backdrop"
+    class="fixed inset-0 bg-black/50 z-50 items-center justify-center"
+    style="display:none"
+  >
+    <div class="bg-white rounded-md p-5 max-w-md w-full mx-5 flex flex-col gap-4">
+      <p class="text-lg font-semibold text-main-red">Trash pending student?</p>
+      <p class="text-sm break-all font-semibold" id="trash-email"></p>
+      <p class="text-xs text-gray-600">
+        They will be moved to rejected and can be requeued later.
+      </p>
+      <div class="flex gap-3 justify-end">
+        <button
+          type="button"
+          id="trash-cancel"
+          class="border border-black p-2 rounded-sm"
+          >Cancel</button
+        >
+        <button
+          type="button"
+          id="trash-confirm"
+          class="bg-main-red text-white font-semibold p-2 rounded-sm"
+          >Trash</button
+        >
       </div>
     </div>
   </div>
@@ -115,6 +167,9 @@ const links = [
         </p>
         <p class="p-2 border-b border-r border-black font-bold uppercase">
           Email
+        </p>
+        <p class="p-2 border-b border-r border-black font-bold uppercase">
+          Actions
         </p>`;
       users.forEach((user) => {
         const name = document.createElement("p");
@@ -123,8 +178,23 @@ const links = [
         const email = document.createElement("p");
         email.className = "p-2 border-b border-r border-black";
         email.textContent = user.email;
+        const actions = document.createElement("div");
+        actions.className = "p-2 border-b border-r border-black flex gap-2 items-center";
+        for (const [action, label, cls] of [
+          ["approve", "Add", "bg-green-700 hover:bg-green-800"],
+          ["trash", "Trash", "bg-main-red hover:opacity-90"],
+        ]) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = label;
+          btn.className = `text-white font-semibold px-3 py-1 rounded ${cls}`;
+          btn.dataset.action = action;
+          btn.dataset.email = user.email;
+          actions.appendChild(btn);
+        }
         students.appendChild(name);
         students.appendChild(email);
+        students.appendChild(actions);
       });
     };
 
@@ -201,5 +271,70 @@ const links = [
       });
     };
     removeStudentForm.addEventListener("submit", handleRemoveStudentForm);
+
+    /* ---- per-row Add / Trash ---- */
+    const showMsg = (ok, text) => {
+      const err = studentErrorMessage;
+      const okMsg = studentSuccessMessage;
+      err.classList.toggle("hidden", ok);
+      okMsg.classList.toggle("hidden", !ok);
+      err.textContent = ok ? "" : text;
+      okMsg.textContent = ok ? text : "";
+    };
+
+    const act = (action, email) =>
+      postAction(action, email).then(({ ok, data }) => {
+        if (!ok || data.error) {
+          showMsg(false, data.error ?? "Action failed");
+        } else {
+          showMsg(true, action === "approve" ? "User is now a student" : "User has been removed as a student");
+          loadUsers("pending").then(renderUsers);
+        }
+      });
+
+    /* ---- trash confirm modal ---- */
+    const backdrop = document.getElementById(
+      "trash-backdrop",
+    ) as HTMLDivElement;
+    const trashEmail = document.getElementById(
+      "trash-email",
+    ) as HTMLParagraphElement;
+    let pendingEmail = "";
+    const openTrash = (email) => {
+      pendingEmail = email;
+      trashEmail.textContent = email;
+      backdrop.style.display = "flex";
+    };
+    const closeTrash = () => {
+      backdrop.style.display = "none";
+      pendingEmail = "";
+    };
+
+    students.addEventListener("click", (e) => {
+      const btn = (e.target as HTMLElement).closest(
+        "button[data-action]",
+      ) as HTMLButtonElement | null;
+      if (!btn) return;
+      if (btn.dataset.action === "approve") {
+        act("approve", btn.dataset.email!);
+      } else {
+        openTrash(btn.dataset.email!);
+      }
+    });
+
+    document
+      .getElementById("trash-cancel")!
+      .addEventListener("click", closeTrash);
+    document.getElementById("trash-confirm")!.addEventListener("click", () => {
+      const email = pendingEmail;
+      closeTrash();
+      if (email) act("reject", email);
+    });
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) closeTrash();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeTrash();
+    });
   </script>
 </StudentLayout>
