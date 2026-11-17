@@ -106,7 +106,10 @@ export const POST: APIRoute = async ({ request, url }) => {
             tail: body["tail"] as string,
             sheetId: id,
           },
-          url.origin,
+          /* Behind Firebase Hosting the SSR function sees the internal
+             listener as url.origin (localhost:4321) — use the configured
+             public SITE instead. */
+          (import.meta.env.SITE ?? url.origin).replace(/\/$/, ""),
         );
         return json({ ok: true, id });
       }
