@@ -2,6 +2,7 @@
 export const prerender = false;
 import PrelessonConsole from "../../components/instructor/PrelessonConsole.astro";
 import { verifySession } from "../../lib/api-auth";
+import { listSheets } from "../../lib/prelesson/sheets";
 
 const claims = await verifySession(Astro.request);
 const isInstructor = claims && (claims.instructor === true || claims.admin === true);
@@ -11,6 +12,7 @@ const name =
   (claims!.name as string) ?? (claims!.email as string) ?? "Instructor";
 const role = claims!.admin === true ? "admin" : "instructor";
 const canSign = claims!.instructor === true;
+const sheets = await listSheets("all");
 ---
 
 <!doctype html>
@@ -27,6 +29,6 @@ const canSign = claims!.instructor === true;
     />
   </head>
   <body style="margin:0">
-    <PrelessonConsole {name} {role} {canSign} />
+    <PrelessonConsole {name} {role} {canSign} {sheets} />
   </body>
 </html>

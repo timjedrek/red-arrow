@@ -6,8 +6,9 @@ interface Props {
   name: string;
   role: "instructor" | "admin";
   canSign: boolean;
+  sheets?: Record<string, unknown>[];
 }
-const { name, role, canSign } = Astro.props as Props;
+const { name, role, canSign, sheets } = Astro.props as Props;
 ---
 
 <div class="ip" data-can-sign={String(canSign)}>
@@ -642,6 +643,7 @@ const { name, role, canSign } = Astro.props as Props;
   }
 </style>
 
+<script type="application/json" id="ip-data" set:html={JSON.stringify(sheets ?? []).replace(/</g, "\\u003c")} />
 <script>
   const api = async (body: Record<string, unknown>) => {
     const res = await fetch("/api/prelesson", {
@@ -754,20 +756,43 @@ const { name, role, canSign } = Astro.props as Props;
     }
   };
 
-  const load = async () => {
+  /* Boot from the server-rendered list — no client fetch on first paint */
+  try {
+    sheets = JSON.parse(
+      ($("ip-data") as HTMLScriptElement).textContent ?? "[]",
+    ) as Sheet[];
+  } catch {
+    sheets = [];
+  }
+  allSheets = sheets;
+
+  /* Filters mirror the server's listSheets semantics; everything stays
+     in memory, so tab switches are instant with no round trip. */
+  const applyFilter = () => {
+    sheets =
+      filter === "open"
+        ? allSheets.filter((s) => !s.reviewed)
+        : filter === "solo"
+          ? allSheets.filter((s) => s.soloStatus === "requested")
+          : filter === "done"
+            ? allSheets.filter((s) => s.reviewed)
+            : allSheets;
+    renderRows();
+  };
+  applyFilter();
+  renderStats();
+
+  /* Post-mutation refresh: one fetch instead of the old parallel pair */
+  const refresh = async () => {
     const msg = $("ip-loadmsg") as HTMLParagraphElement;
     msg.textContent = "";
     try {
-      const [filtered, all] = (await Promise.all([
-        api({ action: "list", filter }),
-        api({ action: "list", filter: "all" }),
-      ])) as { sheets: Sheet[] }[];
-      sheets = filtered.sheets;
-      allSheets = all.sheets;
+      const d = (await api({ action: "list", filter: "all" })) as { sheets: Sheet[] };
+      allSheets = d.sheets;
+      applyFilter();
       renderStats();
-      renderRows();
     } catch (e) {
-      msg.textContent = `Couldn't load sheets: ${(e as Error).message} — try signing out and back in.`;
+      msg.textContent = `Couldn't refresh sheets: ${(e as Error).message}`;
     }
   };
 
@@ -779,7 +804,7 @@ const { name, role, canSign } = Astro.props as Props;
     for (const b of ($("ip-tabs") as HTMLElement).querySelectorAll("button[data-filter]")) {
       b.setAttribute("aria-current", String(b === btn));
     }
-    load();
+    applyFilter();
   });
 
   /* ---- modals ---- */
@@ -854,7 +879,7 @@ const { name, role, canSign } = Astro.props as Props;
         notes: ($("ip-review-notes") as HTMLTextAreaElement).value,
       });
       closeModal("ip-review-backdrop");
-      await load();
+      await refresh();
     } catch (e) {
       ($("ip-review-err") as HTMLElement).textContent = (e as Error).message;
     }
@@ -887,11 +912,9 @@ const { name, role, canSign } = Astro.props as Props;
       await api({ action: "solo_sign", id, cert, certExp: exp, attest: true });
       lastPrefill = { cert, certExp: exp };
       closeModal("ip-solo-backdrop");
-      await load();
+      await refresh();
     } catch (e) {
       ($("ip-solo-err") as HTMLElement).textContent = (e as Error).message;
     }
   });
-
-  load();
 </script>

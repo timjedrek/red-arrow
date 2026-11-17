@@ -1,12 +1,6 @@
 import type { APIRoute } from "astro";
-import { getFirestore } from "firebase-admin/firestore";
-import { app } from "../../../firebase/server";
 import { verifySession } from "../../../lib/api-auth";
-
-const iso = (v: unknown): string | null => {
-  const t = v as { toDate?: () => Date } | undefined;
-  return t?.toDate ? t.toDate().toISOString() : null;
-};
+import { listSessions } from "../../../lib/epoa/list";
 
 export const GET: APIRoute = async ({ request }) => {
   const claims = await verifySession(request);
@@ -25,24 +19,7 @@ export const GET: APIRoute = async ({ request }) => {
   }
 
   try {
-    const db = getFirestore(app);
-    let q = db
-      .collection("sessions")
-      .orderBy("updatedAt", "desc")
-      .limit(100) as FirebaseFirestore.Query;
-    if (!isAdmin) q = q.where("instructorId", "==", claims.uid);
-    const snap = await q.get();
-    /* Full session objects — the legacy refreshList merges remote by id with
-       the localStorage copy and expects complete documents, not summaries. */
-    const sessions = snap.docs.map((d) => {
-      const s = d.data() as Record<string, unknown>;
-      return {
-        id: d.id,
-        ...s,
-        createdAt: iso(s["createdAt"]),
-        updatedAt: iso(s["updatedAt"]),
-      };
-    });
+    const sessions = await listSessions(claims.uid, isAdmin);
     return new Response(JSON.stringify({ sessions }), {
       headers: { "Content-Type": "application/json" },
     });

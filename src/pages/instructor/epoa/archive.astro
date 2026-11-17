@@ -2,6 +2,7 @@
 export const prerender = false;
 import EpoaArchive from "../../../components/instructor/EpoaArchive.astro";
 import { verifySession } from "../../../lib/api-auth";
+import { listSessions } from "../../../lib/epoa/list";
 
 const claims = await verifySession(Astro.request);
 const isInstructor = claims && (claims.instructor === true || claims.admin === true);
@@ -9,6 +10,9 @@ if (!isInstructor) return Astro.redirect("/signin");
 
 const name = (claims!.name as string) ?? (claims!.email as string) ?? "Instructor";
 const role = claims!.admin === true ? "admin" : "instructor";
+const sessions = (await listSessions(claims!.uid, claims!.admin === true)).filter(
+  (s) => s["status"] === "final",
+);
 ---
 
 <!doctype html>
@@ -25,6 +29,6 @@ const role = claims!.admin === true ? "admin" : "instructor";
     />
   </head>
   <body style="margin:0">
-    <EpoaArchive {name} {role} />
+    <EpoaArchive {name} {role} {sessions} />
   </body>
 </html>

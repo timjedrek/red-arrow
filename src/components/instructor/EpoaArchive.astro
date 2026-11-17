@@ -6,8 +6,9 @@ import PortalBar from "./PortalBar.astro";
 interface Props {
   name: string;
   role: "instructor" | "admin";
+  sessions?: Record<string, unknown>[];
 }
-const { name, role } = Astro.props as Props;
+const { name, role, sessions } = Astro.props as Props;
 ---
 
 <div class="ip">
@@ -302,6 +303,7 @@ const { name, role } = Astro.props as Props;
   }
 </style>
 
+<script type="application/json" id="archive-data" set:html={JSON.stringify(sessions ?? []).replace(/</g, "\\u003c")} />
 <script>
   const $ = (id: string) => document.getElementById(id) as HTMLElement;
 
@@ -394,21 +396,15 @@ const { name, role } = Astro.props as Props;
     }
   };
 
-  const load = async () => {
-    const msg = $("loadmsg") as HTMLElement;
-    msg.textContent = "";
-    try {
-      const r = await fetch("/api/epoa/list", { credentials: "include", cache: "no-store" });
-      const data = await r.json();
-      if (!r.ok) throw new Error((data as { error?: string }).error ?? `HTTP ${r.status}`);
-      sessions = ((data as { sessions?: Session[] }).sessions ?? []).filter(
-        (s) => s.status === "final",
-      );
-      render();
-    } catch (e) {
-      msg.textContent = `Couldn't load archives: ${(e as Error).message} — try signing out and back in.`;
-    }
-  };
+  /* Boot from the server-rendered list — no client fetch on first paint */
+  try {
+    sessions = JSON.parse(
+      ($("archive-data") as HTMLScriptElement).textContent ?? "[]",
+    ) as Session[];
+  } catch {
+    sessions = [];
+  }
+  render();
 
   ($("f-applicant") as HTMLInputElement).addEventListener("input", render);
   ($("f-date") as HTMLInputElement).addEventListener("input", render);
@@ -417,6 +413,4 @@ const { name, role } = Astro.props as Props;
     ($("f-date") as HTMLInputElement).value = "";
     render();
   });
-
-  load();
 </script>
