@@ -20,68 +20,22 @@ const links = [
 
 <StudentLayout pageTitle="Dashboard | Red Arrow Flight Academy" links={links}>
   <div class="max-w-7xl mx-auto p-5 flex flex-col gap-5">
-    <div class="flex flex-col lg:flex-row gap-5 justify-center items-center">
-      <form id="student-form" class="flex flex-col p-5 rounded bg-gray-400">
-        <div class="flex gap-5">
-          <input
-            type="email"
-            placeholder="User email"
-            name="student-email"
-            required
-            class="p-2"
-          />
-          <button class="bg-black text-white font-semibold p-2"
-            >Add student</button
-          >
-        </div>
-        <p
-          class="text-red-600 text-xs mx-auto font-semibold hidden pt-2"
-          id="student-error-message"
-        >
-        </p>
-        <p
-          class="text-green-800 text-xs mx-auto font-semibold hidden pt-2"
-          id="student-success-message"
-        >
-        </p>
-      </form>
-
-      <form
-        id="remove-student-form"
-        class="flex flex-col p-5 rounded bg-gray-400"
-      >
-        <div class="flex gap-5">
-          <input
-            type="email"
-            placeholder="User email"
-            name="student-email"
-            required
-            class="p-2"
-          />
-          <button class="bg-black text-white font-semibold p-2"
-            >Remove student</button
-          >
-        </div>
-        <p
-          class="text-red-600 text-xs mx-auto font-semibold hidden pt-2"
-          id="remove-student-error-message"
-        >
-        </p>
-        <p
-          class="text-green-800 text-xs mx-auto font-semibold hidde pt-2"
-          id="remove-student-success-message"
-        >
-        </p>
-      </form>
-    </div>
-
-    <!-- List of all students -->
     <div>
       <h2
         class="text-3xl lg:text-5xl font-bold text-main-red text-center pt-10"
       >
         Pending Students
       </h2>
+      <p
+        class="text-red-600 text-xs font-semibold hidden text-center pt-2"
+        id="msg-error"
+      >
+      </p>
+      <p
+        class="text-green-800 text-xs font-semibold hidden text-center pt-2"
+        id="msg-success"
+      >
+      </p>
       <div
         id="students"
         class="grid grid-cols-3 border-t border-l border-black my-10 text-xs md:text-base max-w-5xl mx-auto break-all"
@@ -109,6 +63,7 @@ const links = [
                 <button
                   type="button"
                   data-action="approve"
+                  data-uid={String(u["uid"] ?? "")}
                   data-email={email}
                   class="bg-green-700 text-white font-semibold px-3 py-1 rounded hover:bg-green-800"
                 >
@@ -116,11 +71,12 @@ const links = [
                 </button>
                 <button
                   type="button"
-                  data-action="trash"
+                  data-action="reject"
+                  data-uid={String(u["uid"] ?? "")}
                   data-email={email}
                   class="bg-main-red text-white font-semibold px-3 py-1 rounded hover:opacity-90"
                 >
-                  Trash
+                  Remove
                 </button>
               </div>,
             ];
@@ -131,28 +87,30 @@ const links = [
   </div>
 
   <div
-    id="trash-backdrop"
+    id="remove-backdrop"
     class="fixed inset-0 bg-black/50 z-50 items-center justify-center"
     style="display:none"
   >
     <div class="bg-white rounded-md p-5 max-w-md w-full mx-5 flex flex-col gap-4">
-      <p class="text-lg font-semibold text-main-red">Trash pending student?</p>
-      <p class="text-sm break-all font-semibold" id="trash-email"></p>
+      <p class="text-lg font-semibold text-main-red">
+        Remove this pending student?
+      </p>
+      <p class="text-sm break-all font-semibold" id="remove-email"></p>
       <p class="text-xs text-gray-600">
         They will be moved to rejected and can be requeued later.
       </p>
       <div class="flex gap-3 justify-end">
         <button
           type="button"
-          id="trash-cancel"
+          id="remove-cancel"
           class="border border-black p-2 rounded-sm"
           >Cancel</button
         >
         <button
           type="button"
-          id="trash-confirm"
+          id="remove-confirm"
           class="bg-main-red text-white font-semibold p-2 rounded-sm"
-          >Trash</button
+          >Remove</button
         >
       </div>
     </div>
@@ -160,6 +118,18 @@ const links = [
 
   <script>
     const students = document.getElementById("students") as HTMLDivElement;
+    const FILTER = "pending";
+
+    /* action → button styling + whether it needs the confirm modal */
+    const ACTIONS = {
+      approve: { label: "Add", cls: "bg-green-700 hover:bg-green-800" },
+      reject: { label: "Remove", cls: "bg-main-red hover:opacity-90", confirm: true },
+    };
+    const SUCCESS = {
+      approve: "User is now a student",
+      reject: "User has been removed as a student",
+      requeue: "User has been requeued as pending",
+    };
 
     const renderUsers = (users) => {
       students.innerHTML = `<p class="p-2 border-b border-r border-black font-bold uppercase">
@@ -180,15 +150,13 @@ const links = [
         email.textContent = user.email;
         const actions = document.createElement("div");
         actions.className = "p-2 border-b border-r border-black flex gap-2 items-center";
-        for (const [action, label, cls] of [
-          ["approve", "Add", "bg-green-700 hover:bg-green-800"],
-          ["trash", "Trash", "bg-main-red hover:opacity-90"],
-        ]) {
+        for (const [action, def] of Object.entries(ACTIONS)) {
           const btn = document.createElement("button");
           btn.type = "button";
-          btn.textContent = label;
-          btn.className = `text-white font-semibold px-3 py-1 rounded ${cls}`;
+          btn.textContent = def.label;
+          btn.className = `text-white font-semibold px-3 py-1 rounded ${def.cls}`;
           btn.dataset.action = action;
+          btn.dataset.uid = user.uid;
           btn.dataset.email = user.email;
           actions.appendChild(btn);
         }
@@ -204,110 +172,60 @@ const links = [
         return res.json();
       });
 
-    const studentForm = document.getElementById(
-      "student-form",
-    ) as HTMLFormElement;
-    const studentErrorMessage = document.getElementById(
-      "student-error-message",
-    ) as HTMLParagraphElement;
-    const studentSuccessMessage = document.getElementById(
-      "student-success-message",
-    ) as HTMLParagraphElement;
-
-    const postAction = (action, email) =>
+    const postAction = (action, uid) =>
       fetch("/api/admin/users", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, email }),
-      }).then((res) => res.json().then((data) => ({ ok: res.ok, data })));
-
-    const handleStudentForm = (e) => {
-      e.preventDefault();
-      const studentEmail = studentForm["student-email"].value;
-      postAction("approve", studentEmail).then(({ ok, data }) => {
-        if (!ok || data.error) {
-          studentErrorMessage.classList.remove("hidden");
-          studentErrorMessage.textContent = data.error ?? "Action failed";
-          studentSuccessMessage.textContent = "";
-          studentSuccessMessage.classList.add("hidden");
-        } else {
-          studentSuccessMessage.classList.remove("hidden");
-          studentSuccessMessage.textContent = "User is now a student";
-          studentErrorMessage.textContent = "";
-          studentErrorMessage.classList.add("hidden");
-          loadUsers("pending").then(renderUsers);
+        body: JSON.stringify({ action, uid }),
+      }).then(async (res) => {
+        let data = {};
+        try {
+          data = await res.json();
+        } catch {
+          /* non-JSON error body (e.g. plain-text 401) */
         }
+        return { ok: res.ok, status: res.status, data };
       });
-    };
-    studentForm.addEventListener("submit", handleStudentForm);
 
-    const removeStudentForm = document.getElementById(
-      "remove-student-form",
-    ) as HTMLFormElement;
-    const removeStudentErrorMessage = document.getElementById(
-      "remove-student-error-message",
+    const msgError = document.getElementById(
+      "msg-error",
     ) as HTMLParagraphElement;
-    const removeStudentSuccessMessage = document.getElementById(
-      "remove-student-success-message",
+    const msgSuccess = document.getElementById(
+      "msg-success",
     ) as HTMLParagraphElement;
-
-    const handleRemoveStudentForm = (e) => {
-      e.preventDefault();
-      const studentEmail = removeStudentForm["student-email"].value;
-      postAction("reject", studentEmail).then(({ ok, data }) => {
-        if (!ok || data.error) {
-          removeStudentErrorMessage.classList.remove("hidden");
-          removeStudentErrorMessage.textContent = data.error ?? "Action failed";
-          removeStudentSuccessMessage.textContent = "";
-          removeStudentSuccessMessage.classList.add("hidden");
-        } else {
-          removeStudentSuccessMessage.classList.remove("hidden");
-          removeStudentSuccessMessage.textContent =
-            "User has been removed as a student";
-          removeStudentErrorMessage.textContent = "";
-          removeStudentErrorMessage.classList.add("hidden");
-          loadUsers("pending").then(renderUsers);
-        }
-      });
-    };
-    removeStudentForm.addEventListener("submit", handleRemoveStudentForm);
-
-    /* ---- per-row Add / Trash ---- */
     const showMsg = (ok, text) => {
-      const err = studentErrorMessage;
-      const okMsg = studentSuccessMessage;
-      err.classList.toggle("hidden", ok);
-      okMsg.classList.toggle("hidden", !ok);
-      err.textContent = ok ? "" : text;
-      okMsg.textContent = ok ? text : "";
+      msgError.classList.toggle("hidden", ok);
+      msgSuccess.classList.toggle("hidden", !ok);
+      msgError.textContent = ok ? "" : text;
+      msgSuccess.textContent = ok ? text : "";
     };
 
-    const act = (action, email) =>
-      postAction(action, email).then(({ ok, data }) => {
+    const act = (action, uid) =>
+      postAction(action, uid).then(({ ok, status, data }) => {
         if (!ok || data.error) {
-          showMsg(false, data.error ?? "Action failed");
+          showMsg(false, data.error ?? `Action failed (HTTP ${status})`);
         } else {
-          showMsg(true, action === "approve" ? "User is now a student" : "User has been removed as a student");
-          loadUsers("pending").then(renderUsers);
+          showMsg(true, SUCCESS[action]);
+          loadUsers(FILTER).then(renderUsers);
         }
       });
 
-    /* ---- trash confirm modal ---- */
+    /* ---- remove confirm modal ---- */
     const backdrop = document.getElementById(
-      "trash-backdrop",
+      "remove-backdrop",
     ) as HTMLDivElement;
-    const trashEmail = document.getElementById(
-      "trash-email",
+    const removeEmail = document.getElementById(
+      "remove-email",
     ) as HTMLParagraphElement;
-    let pendingEmail = "";
-    const openTrash = (email) => {
-      pendingEmail = email;
-      trashEmail.textContent = email;
+    let pendingUid = "";
+    const openRemove = (uid, email) => {
+      pendingUid = uid;
+      removeEmail.textContent = email;
       backdrop.style.display = "flex";
     };
-    const closeTrash = () => {
+    const closeRemove = () => {
       backdrop.style.display = "none";
-      pendingEmail = "";
+      pendingUid = "";
     };
 
     students.addEventListener("click", (e) => {
@@ -315,26 +233,28 @@ const links = [
         "button[data-action]",
       ) as HTMLButtonElement | null;
       if (!btn) return;
-      if (btn.dataset.action === "approve") {
-        act("approve", btn.dataset.email!);
+      if (ACTIONS[btn.dataset.action!]?.confirm) {
+        openRemove(btn.dataset.uid!, btn.dataset.email!);
       } else {
-        openTrash(btn.dataset.email!);
+        act(btn.dataset.action!, btn.dataset.uid!);
       }
     });
 
     document
-      .getElementById("trash-cancel")!
-      .addEventListener("click", closeTrash);
-    document.getElementById("trash-confirm")!.addEventListener("click", () => {
-      const email = pendingEmail;
-      closeTrash();
-      if (email) act("reject", email);
-    });
+      .getElementById("remove-cancel")!
+      .addEventListener("click", closeRemove);
+    document
+      .getElementById("remove-confirm")!
+      .addEventListener("click", () => {
+        const uid = pendingUid;
+        closeRemove();
+        if (uid) act("reject", uid);
+      });
     backdrop.addEventListener("click", (e) => {
-      if (e.target === backdrop) closeTrash();
+      if (e.target === backdrop) closeRemove();
     });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closeTrash();
+      if (e.key === "Escape") closeRemove();
     });
   </script>
 </StudentLayout>
