@@ -3,6 +3,7 @@ import { app } from "../../../firebase/server";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { verifySession } from "../../../lib/api-auth";
+import { listUsers, type UserFilter } from "../../../lib/admin/users";
 
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -22,34 +23,16 @@ export const GET: APIRoute = async ({ request, url }) => {
   if (!claims) return new Response("Unauthorized", { status: 401 });
   if (claims.admin !== true) return new Response("Forbidden", { status: 403 });
 
-  const filter = url.searchParams.get("filter") ?? "all";
-  const db = getFirestore(app);
-  let snap;
-  if (filter === "students") {
-    snap = await db
-      .collection("users")
-      .where("student", "==", true)
-      .orderBy("name")
-      .get();
-  } else if (filter === "pending") {
-    snap = await db
-      .collection("users")
-      .where("pending", "==", true)
-      .orderBy("name")
-      .get();
-  } else if (filter === "rejected") {
-    snap = await db
-      .collection("users")
-      .where("student", "==", false)
-      .where("pending", "==", false)
-      .orderBy("name")
-      .get();
-  } else {
-    snap = await db.collection("users").orderBy("name").get();
+  const filter = (url.searchParams.get("filter") ?? "all") as UserFilter;
+  if (!["students", "pending", "rejected", "all"].includes(filter)) {
+    return json({ error: "Invalid filter" }, 400);
   }
-
-  const users = snap.docs.map((doc) => ({ uid: doc.id, ...doc.data() }));
-  return json(users);
+  try {
+    return json(await listUsers(filter));
+  } catch (error) {
+    console.error("admin users GET failed:", error);
+    return json({ error: "Something went wrong" }, 500);
+  }
 };
 
 export const POST: APIRoute = async ({ request }) => {

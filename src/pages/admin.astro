@@ -1,10 +1,22 @@
 ---
 import StudentLayout from "../layouts/StudentLayout.astro";
+import { verifySession } from "../lib/api-auth";
+
+export const prerender = false;
+
+const claims = await verifySession(Astro.request);
+if (!claims) return Astro.redirect("/signin");
+if (claims.admin !== true) return Astro.redirect("/dashboard");
+
+const links = [{ label: "Dashboard", href: "/dashboard" }];
 ---
 
-<StudentLayout pageTitle="Admin | Red Arrow Flight Academy">
+<StudentLayout pageTitle="Admin | Red Arrow Flight Academy" links={links}>
   <div class="max-w-7xl mx-auto p-5 flex flex-col gap-5">
-    <div id="content"></div>
+    <div>
+      <h1 class="text-4xl font-semibold">Admin tools</h1>
+      <p>Manage staff roles.</p>
+    </div>
 
     <h2 class="text-3xl lg:text-5xl font-bold text-main-red text-center pt-10">
       Admin
@@ -12,7 +24,7 @@ import StudentLayout from "../layouts/StudentLayout.astro";
 
     <form
       id="admin-form"
-      class="hidden flex-col gap-3 p-5 mx-auto w-full max-w-md rounded bg-gray-400"
+      class="flex flex-col gap-3 p-5 mx-auto w-full max-w-md rounded bg-gray-400"
     >
       <input
         type="email"
@@ -38,7 +50,7 @@ import StudentLayout from "../layouts/StudentLayout.astro";
 
     <form
       id="instructor-form"
-      class="hidden flex-col gap-3 p-5 mx-auto w-full max-w-md rounded bg-gray-400"
+      class="flex flex-col gap-3 p-5 mx-auto w-full max-w-md rounded bg-gray-400"
     >
       <input
         type="email"
@@ -105,25 +117,6 @@ import StudentLayout from "../layouts/StudentLayout.astro";
       );
     };
 
-    const content = document.getElementById("content") as HTMLDivElement;
-    content.innerHTML = `<h1 class="text-4xl font-semibold">Admin tools</h1><p>Manage staff roles.</p>`;
-
-    const desktopNav = document.getElementById(
-      "desktop-navbar",
-    ) as HTMLDivElement;
-    const mobileNav = document.getElementById(
-      "mobile-navbar",
-    ) as HTMLDivElement;
-
-    const addDashboardTab = () => {
-      const dashboardTab = document.createElement("a");
-      dashboardTab.textContent = "Dashboard";
-      dashboardTab.className = "p-2";
-      dashboardTab.href = "/dashboard";
-      desktopNav.appendChild(dashboardTab);
-      mobileNav.appendChild(dashboardTab.cloneNode(true));
-    };
-
     const showResult = (
       ok: boolean,
       message: string,
@@ -172,24 +165,6 @@ import StudentLayout from "../layouts/StudentLayout.astro";
       const email = instructorForm["instructor-email"].value;
       const instructor = instructorForm["instructor-toggle"].checked;
       setRole({ action: "set-instructor", email, instructor }, instructorOk, instructorErr);
-    });
-
-    auth.onAuthStateChanged((user) => {
-      if (!user) {
-        window.location.href = "/signin";
-        return;
-      }
-      user.getIdTokenResult(true).then((idTokenResult) => {
-        if (idTokenResult.claims.admin) {
-          adminForm.classList.remove("hidden");
-          adminForm.classList.add("flex");
-          instructorForm.classList.remove("hidden");
-          instructorForm.classList.add("flex");
-          addDashboardTab();
-        } else {
-          window.location.href = "/dashboard";
-        }
-      });
     });
   </script>
 </StudentLayout>

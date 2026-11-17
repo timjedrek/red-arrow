@@ -5,7 +5,7 @@ import FooterHome from "../components/FooterHome.astro";
 import "@fontsource-variable/urbanist";
 import StudentNavbar from "../components/StudentNavbar.jsx";
 
-const { pageTitle, pageDescription, pageImage, pageKeywords } = Astro.props;
+const { pageTitle, pageDescription, pageImage, pageKeywords, links = [] } = Astro.props;
 ---
 
 <html lang="en" class="scroll-smooth">
@@ -19,7 +19,7 @@ const { pageTitle, pageDescription, pageImage, pageKeywords } = Astro.props;
   </head>
   <body class="relative font-serif">
     <Banner />
-    <StudentNavbar client:load />
+    <StudentNavbar client:load links={links} />
     <main>
       <slot />
     </main>

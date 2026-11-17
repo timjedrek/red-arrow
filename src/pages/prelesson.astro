@@ -1,22 +1,75 @@
 ---
 import StudentLayout from "../layouts/StudentLayout.astro";
+import { verifySession } from "../lib/api-auth";
+import { getFirestore } from "firebase-admin/firestore";
+import { app } from "../firebase/server";
+import { instructors, mineSheets } from "../lib/prelesson/sheets";
+
+export const prerender = false;
+
+const claims = await verifySession(Astro.request);
+if (!claims) return Astro.redirect("/signin");
+
+const userSnap = await getFirestore(app).doc(`users/${claims.uid}`).get();
+const isStudent = userSnap.exists && userSnap.data()!["student"] === true;
+const isAdmin = claims.admin === true;
+
+const mine = isStudent ? await mineSheets(claims.uid) : [];
+const instructorList = isStudent ? await instructors() : [];
+
+/* Mirror the dashboard tabs */
+const links = isAdmin
+  ? [
+      { label: "Dashboard", href: "/dashboard" },
+      { label: "Students", href: "/students" },
+      { label: "Pending Students", href: "/pending-students" },
+      { label: "Pre-Lesson", href: "/prelesson" },
+      { label: "Admin", href: "/admin" },
+    ]
+  : isStudent
+    ? [{ label: "Pre-Lesson", href: "/prelesson" }]
+    : [];
+
+type Sheet = {
+  id: string;
+  flightDate: string;
+  tail: string;
+  instructorName: string;
+  submittedAt: string | null;
+  reviewed: boolean;
+  soloStatus: string | null;
+  solo: { signedByName?: string } | null;
+};
+const sheets = mine as unknown as Sheet[];
+
+const fmtDate = (iso: string | null) =>
+  iso
+    ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+    : "—";
 ---
 
-<StudentLayout pageTitle="Pre-Lesson | Red Arrow Flight Academy">
+<StudentLayout pageTitle="Pre-Lesson | Red Arrow Flight Academy" links={links}>
   <div class="max-w-2xl mx-auto p-5 flex flex-col gap-4">
     <h1 class="text-4xl font-semibold">Pre-Lesson Sheet</h1>
     <p class="text-gray-700 -mt-2">
       Fill this in before your flight so your instructor can review the plan.
     </p>
 
-    <p
-      id="pl-notice"
-      class="hidden text-red-600 font-semibold text-sm"
-    ></p>
+    {
+      !isStudent && (
+        <p id="pl-notice" class="text-red-600 font-semibold text-sm">
+          Pre-lesson sheets are for approved students. Please contact an admin to be
+          added as a student.
+        </p>
+      )
+    }
 
     <form
       id="pl-form"
-      class="hidden flex-col gap-4 p-5 rounded bg-gray-400"
+      class:list={[
+        "flex-col gap-4 p-5 rounded bg-gray-400",
+        isStudent ? "flex" : "hidden",
+      ]}
     >
       <div class="flex gap-4 flex-col md:flex-row">
         <div class="flex flex-col gap-1 flex-1">
@@ -32,7 +85,10 @@ import StudentLayout from "../layouts/StudentLayout.astro";
       <div class="flex flex-col gap-1">
         <label class="font-semibold text-sm" for="pl-instructor">Instructor</label>
         <select class="border border-black p-2 text-black rounded-sm" id="pl-instructor" required>
-          <option value="">Loading instructors…</option>
+          <option value="">Pick your instructor…</option>
+          {instructorList.map((i) => (
+            <option value={i.uid} data-name={i.name}>{i.name}</option>
+          ))}
         </select>
       </div>
 
@@ -60,7 +116,7 @@ import StudentLayout from "../layouts/StudentLayout.astro";
       <p class="text-green-800 text-xs font-semibold" id="pl-success"></p>
     </form>
 
-    <div id="mine" class="hidden flex-col gap-2">
+    <div id="mine" class:list={["flex-col gap-2", isStudent ? "flex" : "hidden"]}>
       <h2 class="text-2xl font-bold text-main-red pt-6">My sheets</h2>
       <div class="overflow-x-auto">
         <table class="w-full border-collapse text-sm">
@@ -73,7 +129,41 @@ import StudentLayout from "../layouts/StudentLayout.astro";
               <th class="text-left p-2 border-b border-black">Status</th>
             </tr>
           </thead>
-          <tbody id="mine-rows"></tbody>
+          <tbody id="mine-rows">
+            {
+              sheets.length === 0 ? (
+                <tr>
+                  <td colspan="5" class="p-3 text-gray-500">
+                    No sheets yet — submit your first one above.
+                  </td>
+                </tr>
+              ) : (
+                sheets.map((s) => (
+                  <tr>
+                    <td class="p-2 border-b border-gray-300">{s.flightDate}</td>
+                    <td class="p-2 border-b border-gray-300">{s.tail}</td>
+                    <td class="p-2 border-b border-gray-300">{s.instructorName || "—"}</td>
+                    <td class="p-2 border-b border-gray-300">{fmtDate(s.submittedAt)}</td>
+                    <td class="p-2 border-b border-gray-300">
+                      {s.soloStatus === "requested" ? (
+                        <span class="text-red-600 font-semibold">Solo requested</span>
+                      ) : s.soloStatus === "authorized" ? (
+                        <span class="text-green-800 font-semibold">
+                          Solo signed ✓{s.solo?.signedByName ? ` · ${s.solo.signedByName}` : ""}
+                        </span>
+                      ) : s.soloStatus === "declined" ? (
+                        <span class="text-red-600 font-semibold">Solo declined</span>
+                      ) : s.reviewed ? (
+                        <span class="text-green-800">Reviewed</span>
+                      ) : (
+                        "New"
+                      )}
+                    </td>
+                  </tr>
+                ))
+              )
+            }
+          </tbody>
         </table>
       </div>
       <p class="text-red-600 text-xs" id="mine-error"></p>
@@ -82,12 +172,6 @@ import StudentLayout from "../layouts/StudentLayout.astro";
 </StudentLayout>
 
 <script>
-  import { getAuth } from "firebase/auth";
-  import { app } from "../firebase/client";
-  import { getFirestore, getDoc, doc } from "firebase/firestore";
-  const db = getFirestore(app);
-  const auth = getAuth(app);
-
   const api = async (body: Record<string, unknown>) => {
     const res = await fetch("/api/prelesson", {
       method: "POST",
@@ -188,53 +272,11 @@ import StudentLayout from "../layouts/StudentLayout.astro";
   const loadMine = async () => {
     try {
       const d = (await api({ action: "mine" })) as { sheets: Sheet[] };
-      $("mine").classList.remove("hidden");
-      $("mine").classList.add("flex");
       renderMine(d.sheets);
     } catch (e) {
       ($("mine-error") as HTMLElement).textContent = `Couldn't load your sheets: ${(e as Error).message}`;
     }
   };
-
-  auth.onAuthStateChanged(async (user) => {
-    if (!user) {
-      window.location.href = "/signin";
-      return;
-    }
-    try {
-      const snap = await getDoc(doc(db, "users", user.uid));
-      if (!snap.exists() || snap.data()?.student !== true) {
-        ($("pl-notice") as HTMLElement).textContent =
-          "Pre-lesson sheets are for approved students. Please contact an admin to be added as a student.";
-        return;
-      }
-    } catch {
-      ($("pl-notice") as HTMLElement).textContent =
-        "Couldn't verify your account — try signing out and back in.";
-      return;
-    }
-    $("pl-form").classList.remove("hidden");
-    $("pl-form").classList.add("flex");
-    $("mine").classList.remove("hidden");
-    $("mine").classList.add("flex");
-    loadMine();
-
-    /* instructor picker */
-    const select = $("pl-instructor") as HTMLSelectElement;
-    try {
-      const d = (await api({ action: "instructors" })) as { instructors: { uid: string; name: string; email: string }[] };
-      select.innerHTML = '<option value="">Pick your instructor…</option>';
-      for (const i of d.instructors) {
-        const opt = document.createElement("option");
-        opt.value = i.uid;
-        opt.textContent = i.name;
-        opt.dataset.name = i.name;
-        select.appendChild(opt);
-      }
-    } catch (e) {
-      select.innerHTML = `<option value="">Couldn't load instructors: ${(e as Error).message}</option>`;
-    }
-  });
 
   $("pl-form").addEventListener("submit", async (e) => {
     e.preventDefault();

@@ -1,11 +1,27 @@
 ---
 import StudentLayout from "../layouts/StudentLayout.astro";
+import { verifySession } from "../lib/api-auth";
+import { listUsers } from "../lib/admin/users";
+
+export const prerender = false;
+
+const claims = await verifySession(Astro.request);
+if (!claims) return Astro.redirect("/signin");
+if (claims.admin !== true) return Astro.redirect("/dashboard");
+
+const users = await listUsers("students");
+
+const links = [
+  { label: "Dashboard", href: "/dashboard" },
+  { label: "Students", href: "/students" },
+  { label: "Pending Students", href: "/pending-students" },
+];
 ---
 
-<StudentLayout pageTitle="Dashboard | Red Arrow Flight Academy">
+<StudentLayout pageTitle="Dashboard | Red Arrow Flight Academy" links={links}>
   <div class="max-w-7xl mx-auto p-5 flex flex-col gap-5">
     <div class="flex flex-col lg:flex-row gap-5 justify-center items-center">
-      <form id="student-form" class="hidden flex-col p-5 rounded bg-gray-400">
+      <form id="student-form" class="flex flex-col p-5 rounded bg-gray-400">
         <div class="flex gap-5">
           <input
             type="email"
@@ -32,7 +48,7 @@ import StudentLayout from "../layouts/StudentLayout.astro";
 
       <form
         id="remove-student-form"
-        class="hidden flex-col p-5 rounded bg-gray-400"
+        class="flex flex-col p-5 rounded bg-gray-400"
       >
         <div class="flex gap-5">
           <input
@@ -76,17 +92,21 @@ import StudentLayout from "../layouts/StudentLayout.astro";
         <p class="p-2 border-b border-r border-black font-bold uppercase">
           Email
         </p>
+        {
+          users.map((u) => [
+            <p class="p-2 border-b border-r border-black break-all">
+              {String(u["name"] ?? "")}
+            </p>,
+            <p class="p-2 border-b border-r border-black break-all">
+              {String(u["email"] ?? "")}
+            </p>,
+          ])
+        }
       </div>
     </div>
   </div>
 
   <script>
-    import { getAuth } from "firebase/auth";
-    import { app } from "../firebase/client";
-    import { getFirestore, getDoc, doc } from "firebase/firestore";
-    const db = getFirestore(app);
-    const auth = getAuth(app);
-
     const students = document.getElementById("students") as HTMLDivElement;
 
     const renderUsers = (users) => {
@@ -114,95 +134,6 @@ import StudentLayout from "../layouts/StudentLayout.astro";
         return res.json();
       });
 
-    const showLoadError = (error) => {
-      students.innerHTML = "";
-      const row = document.createElement("p");
-      row.className = "p-2 border-b border-r border-red-600 text-red-600";
-      row.textContent = `Couldn't load list (${error.message}) — try signing out and back in.`;
-      students.appendChild(row);
-    };
-
-    const postAction = (action, email) =>
-      fetch("/api/admin/users", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, email }),
-      }).then((res) => res.json().then((data) => ({ ok: res.ok, data })));
-
-    const desktopNav = document.getElementById(
-      "desktop-navbar",
-    ) as HTMLDivElement;
-    const mobileNav = document.getElementById(
-      "mobile-navbar",
-    ) as HTMLDivElement;
-
-    const addStudentsTab = () => {
-      const studentsTab = document.createElement("a");
-      studentsTab.textContent = "Students";
-      studentsTab.className = "p-2";
-      studentsTab.href = "/students";
-      desktopNav.appendChild(studentsTab);
-      mobileNav.appendChild(studentsTab.cloneNode(true));
-      const pendingStudentsTab = document.createElement("a");
-      pendingStudentsTab.textContent = "Pending Students";
-      pendingStudentsTab.className = "p-2";
-      pendingStudentsTab.href = "/pending-students";
-      desktopNav.appendChild(pendingStudentsTab);
-      mobileNav.appendChild(pendingStudentsTab.cloneNode(true));
-      // const rejectedStudentsTab = document.createElement("a");
-      // rejectedStudentsTab.textContent = "Rejected Students";
-      // rejectedStudentsTab.className = "p-2";
-      // rejectedStudentsTab.href = "/rejected-students";
-      // desktopNav.appendChild(rejectedStudentsTab);
-      // mobileNav.appendChild(rejectedStudentsTab.cloneNode(true));
-    };
-
-    const addDashboardTab = () => {
-      const dashboardTab = document.createElement("a");
-      dashboardTab.textContent = "Dashboard";
-      dashboardTab.className = "p-2";
-      dashboardTab.href = "/dashboard";
-      desktopNav.appendChild(dashboardTab);
-      mobileNav.appendChild(dashboardTab.cloneNode(true));
-    };
-
-    auth.onAuthStateChanged((user) => {
-      if (user) {
-        user.getIdTokenResult(true).then((idTokenResult) => {
-          if (idTokenResult.claims.admin) {
-            studentForm.classList.remove("hidden");
-            studentForm.classList.add("flex");
-            studentForm.addEventListener("submit", handleStudentForm);
-            removeStudentForm.classList.remove("hidden");
-            removeStudentForm.classList.add("flex");
-            removeStudentForm.addEventListener(
-              "submit",
-              handleRemoveStudentForm,
-            );
-            addDashboardTab();
-            addStudentsTab();
-            loadUsers("students").then(renderUsers).catch(showLoadError);
-          } else {
-            getDoc(doc(db, "users", user.uid)).then((doc) => {
-              if (doc.data()?.student) {
-                // allFiles.classList.remove("hidden");
-                // allFiles.classList.add("grid");
-              } else {
-                const notice = document.getElementById(
-                  "notice",
-                ) as HTMLDivElement;
-                notice.classList.remove("hidden");
-                notice.textContent =
-                  "Please contact an admin to be added as a student for access to resources.";
-              }
-            });
-          }
-        });
-      } else {
-        window.location.href = "/signin";
-      }
-    });
-
     const studentForm = document.getElementById(
       "student-form",
     ) as HTMLFormElement;
@@ -212,6 +143,13 @@ import StudentLayout from "../layouts/StudentLayout.astro";
     const studentSuccessMessage = document.getElementById(
       "student-success-message",
     ) as HTMLParagraphElement;
+
+    const postAction = (action, email) =>
+      fetch("/api/admin/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, email }),
+      }).then((res) => res.json().then((data) => ({ ok: res.ok, data })));
 
     const handleStudentForm = (e) => {
       e.preventDefault();
@@ -231,6 +169,7 @@ import StudentLayout from "../layouts/StudentLayout.astro";
         }
       });
     };
+    studentForm.addEventListener("submit", handleStudentForm);
 
     const removeStudentForm = document.getElementById(
       "remove-student-form",
@@ -261,5 +200,6 @@ import StudentLayout from "../layouts/StudentLayout.astro";
         }
       });
     };
+    removeStudentForm.addEventListener("submit", handleRemoveStudentForm);
   </script>
 </StudentLayout>
