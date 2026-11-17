@@ -699,6 +699,8 @@ async function retryPending(){
         pendingBanner((await idbAll()).length);
       } catch(e){ break; } /* offline — stop, try later */
     }
+    /* recount even after a break so a finished queue hides the banner */
+    pendingBanner((await idbAll()).length);
   } finally { _retrying = false; }
 }
 window.addEventListener('online', retryPending);
