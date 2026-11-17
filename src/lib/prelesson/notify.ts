@@ -1,16 +1,23 @@
 import { app } from "../../firebase/server";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore, Timestamp } from "firebase-admin/firestore";
-import nodemailer from "nodemailer";
 
 const FROM = "Red Arrow Flight Academy <no-reply@flyredarrow.com>";
+const FROM_USER = "no-reply@flyredarrow.com";
+
+interface GraphConfig {
+  tenant: string;
+  client: string;
+  secret: string;
+}
 
 /**
  * Notification slice: on sheet submit, record a `mail` document (audit
- * trail) and send it directly via nodemailer. The SMTP connection string
- * lives in the server-only `config/mail` doc (clients are denied by
- * firestore.rules; Admin SDK bypasses them). Mail must never break the
- * submit path.
+ * trail) and send it via the Graph API Mail.Send application flow — the
+ * M365 tenant's Security Defaults block basic SMTP auth (535 5.7.139).
+ * App credentials live in the server-only `config/mail` doc (clients are
+ * denied by firestore.rules; Admin SDK bypasses them). Mail must never
+ * break the submit path.
  */
 export const notifyInstructor = async (fields: {
   instructorUid: string;
@@ -36,21 +43,54 @@ export const notifyInstructor = async (fields: {
     });
     try {
       const snap = await getFirestore(app).doc("config/mail").get();
-      const uri = snap.data()?.smtpUri as string | undefined;
-      if (!uri) throw new Error("config/mail has no smtpUri");
-      const info = await nodemailer.createTransport(uri).sendMail({
-        from: FROM,
-        to,
-        subject,
-        html,
-      });
+      const g = snap.data()?.graph as GraphConfig | undefined;
+      if (!g) throw new Error("config/mail has no graph credentials");
+      const tokenRes = await fetch(
+        `https://login.microsoftonline.com/${g.tenant}/oauth2/v2.0/token`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({
+            grant_type: "client_credentials",
+            client_id: g.client,
+            client_secret: g.secret,
+            scope: "https://graph.microsoft.com/.default",
+          }),
+        },
+      );
+      if (!tokenRes.ok)
+        throw new Error(`Graph token: ${tokenRes.status} ${await tokenRes.text()}`);
+      const { access_token } = (await tokenRes.json()) as { access_token: string };
+      const sendRes = await fetch(
+        `https://graph.microsoft.com/v1.0/users/${FROM_USER}/sendMail`,
+        {
+          method: "POST",
+          headers: {
+            authorization: `Bearer ${access_token}`,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({
+            message: {
+              subject,
+              body: { contentType: "HTML", content: html },
+              from: {
+                emailAddress: { address: FROM_USER, name: "Red Arrow Flight Academy" },
+              },
+              toRecipients: [{ emailAddress: { address: to } }],
+            },
+            saveToSentItems: false,
+          }),
+        },
+      );
+      if (!sendRes.ok)
+        throw new Error(`Graph sendMail: ${sendRes.status} ${await sendRes.text()}`);
       await doc.update({
         status: "sent",
-        deliveredMessageId: info.messageId,
+        deliveredMessageId: `graph:${sendRes.status}`,
         deliveredAt: Timestamp.now(),
       });
     } catch (error) {
-      console.error("notifyInstructor SMTP send failed:", error);
+      console.error("notifyInstructor Graph send failed:", error);
       await doc
         .update({ status: "error", error: String((error as Error).message ?? error) })
         .catch(() => {});
