@@ -37,7 +37,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     "Referrer-Policy",
     "strict-origin-when-cross-origin",
   );
-  response.headers.set("Cross-Origin-Opener-Policy", "same-origin");
+  response.headers.set("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
   response.headers.set(
     "Permissions-Policy",
     recorder ? RECORDER_PERMISSIONS_POLICY : PERMISSIONS_POLICY,
