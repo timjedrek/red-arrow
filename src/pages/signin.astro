@@ -21,6 +21,7 @@ import StudentLogin from "../components/StudentLogin.astro";
       >
       <p class="msg err" id="error-message"></p>
       <button
+        type="button"
         id="google"
         class="btn w-full justify-center py-3"
       >
@@ -93,14 +94,11 @@ import StudentLogin from "../components/StudentLogin.astro";
     const provider = new GoogleAuthProvider();
     const userCredential = await signInWithPopup(auth, provider);
     const idToken = await userCredential.user.getIdToken();
-    const res = await fetch("/api/auth/signin", {
+    await fetch("/api/auth/signin", {
       headers: {
         Authorization: `Bearer ${idToken}`,
       },
     });
-
-    if (res.redirected) {
-      window.location.assign(res.url);
-    }
+    window.location.href = "/dashboard";
   });
 </script>
