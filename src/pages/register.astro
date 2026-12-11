@@ -5,109 +5,54 @@ import StudentLogin from "../components/StudentLogin.astro";
 
 <StudentLayout pageTitle="Register">
   <StudentLogin>
-    <h1 class="text-5xl font-semibold uppercase">Register</h1>
+    <h1 class="text-2xl font-bold">Register</h1>
 
-    <form class="flex flex-col p-5 gap-2" id="registration-form">
-      <label class="font-semibold" for="name">Name</label>
-      <input
-        class="border border-black p-2 text-black rounded-sm"
-        type="text"
-        name="name"
-        id="name"
-        required
-      />
-      <label class="font-semibold" for="email">Email</label>
-      <input
-        class="border border-black p-2 text-black rounded-sm"
-        type="email"
-        name="email"
-        id="email"
-        required
-      />
-      <label class="font-semibold" for="password">Password</label>
-      <input
-        class="border border-black p-2 text-black rounded-sm"
-        type="password"
-        name="password"
-        id="password"
-        required
-      />
-      <button type="submit" class="bg-main-red p-3 font-semibold rounded-sm"
+    <form class="flex flex-col gap-3" id="registration-form">
+      <label class="field" for="name">
+        Name
+        <input type="text" name="name" id="name" required />
+      </label>
+      <label class="field" for="email">
+        Email
+        <input type="email" name="email" id="email" required />
+      </label>
+      <label class="field" for="password">
+        Password
+        <input type="password" name="password" id="password" required />
+      </label>
+      <button type="submit" class="btn primary w-full justify-center py-3"
         >Register</button
       >
-      <p class="text-red-600 text-xs max-w-36 mx-auto" id="error-message"></p>
+      <p class="msg err" id="error-message"></p>
     </form>
     <p>
-      Already have an account? <a
-        href="/signin"
-        class="underline hover:text-blue-600">Sign in</a
-      >
+      Already have an account? <a href="/signin">Sign in</a>
     </p>
   </StudentLogin>
 </StudentLayout>
 
 <script>
-  import {
-    getAuth,
-    createUserWithEmailAndPassword,
-    updateProfile,
-  } from "firebase/auth";
-  import { app } from "../firebase/client";
-  import {
-    getFirestore,
-    collection,
-    getDocs,
-    setDoc,
-    doc,
-  } from "firebase/firestore";
-  const auth = getAuth(app);
-  const db = getFirestore(app);
-
-  // auth.onAuthStateChanged((user) => {
-  //   if (user) {
-  //     window.location.href = "/dashboard";
-  //   }
-  // });
-
   const handleRegistration = async (event) => {
     event.preventDefault();
 
     const form = event.target;
     const formData = new FormData(form);
-    const email = formData.get("email") as string;
-    const password = formData.get("password") as string;
-    const name = formData.get("name") as string;
 
     try {
-      await createUserWithEmailAndPassword(auth, email, password)
-        .then(async (userCredential) => {
-          await updateProfile(userCredential.user, { displayName: name }).then(
-            async () => {
-              await setDoc(doc(db, "users", userCredential.user.uid), {
-                email,
-                name,
-                uid: userCredential.user.uid,
-                student: false,
-                pending: true,
-              })
-                .then(() => {
-                  window.location.href = "/dashboard";
-                })
-                .catch((error) => {
-                  console.error("Error adding document: ", error);
-                });
-            },
-          );
-        })
-        .catch((error) => {
-          const errorMessage = error.message;
-          const errorElement = document.getElementById(
-            "error-message",
-          ) as HTMLParagraphElement;
-          errorElement.textContent = errorMessage;
-        });
+      const response = await fetch("/api/auth/register", {
+        method: "POST",
+        body: formData,
+      });
+      if (response.ok) {
+        window.location.href = "/signin";
+      } else {
+        const errorElement = document.getElementById(
+          "error-message",
+        ) as HTMLParagraphElement;
+        errorElement.textContent = await response.text();
+      }
     } catch (error) {
-      console.error("Registration failed:", error.message);
+      console.error("Registration failed:", (error as Error).message);
     }
   };
 

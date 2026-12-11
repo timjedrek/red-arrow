@@ -1,0 +1,253 @@
+---
+import PortalBar from "./PortalBar.astro";
+
+export interface Props {
+  name: string;
+  role: "instructor" | "admin";
+}
+const { name, role } = Astro.props as Props;
+---
+
+<div class="ip">
+  <PortalBar name={name} role={role} sub="Instructor Portal" />
+
+  <main class="wrap">
+    <h1 class="ip-title">Welcome back, {name}</h1>
+    <p class="sub">
+      Instructor tools for flight training operations. New apps land here as
+      they are built — the current rollout is on staging first, then the live
+      site.
+    </p>
+
+    <div class="apps">
+      <a class="app" href="/instructor/prelesson">
+        <div class="apphead">
+          <h2>Pre-Lesson</h2>
+          <span class="pill g3">Staging</span>
+        </div>
+        <p>
+          Submit and review pre-lesson sheets. Instructors sign off on student
+          solo requests with certificate capture.
+        </p>
+        <span class="appcta">Open the console →</span>
+      </a>
+
+      <a class="app" href="/instructor/epoa">
+        <div class="apphead">
+          <h2>ePOA v2</h2>
+          <span class="pill g3">Live</span>
+        </div>
+        <p>
+          Record phase checks with automatic 5-minute audio segments, grade
+          each segment, and finalize into an archived PDF.
+        </p>
+        <span class="appcta">Open the recorder →</span>
+      </a>
+
+      <a class="app" href="/instructor/epoa/archive">
+        <div class="apphead">
+          <h2>Archives</h2>
+          <span class="pill g3">Live</span>
+        </div>
+        <p>
+          Finalized phase checks with per-segment audio, transcripts, and
+          signed reports for download.
+        </p>
+        <span class="appcta">Browse the archive →</span>
+      </a>
+    </div>
+  </main>
+</div>
+
+<style>
+  .ip {
+    --bg: #f4f2ed;
+    --surface: #ffffff;
+    --surface-2: #ebe7df;
+    --surface-3: #e1dcd2;
+    --text: #15191c;
+    --text-2: #48525a;
+    --text-3: #7a848c;
+    --line: #d8d2c7;
+    --line-2: #bfb7a9;
+    --accent: #ae2126;
+    --accent-2: #8e1a1f;
+    --accent-soft: #f7e6e4;
+    --g3: #2c7355;
+    --g3-soft: #e3efe9;
+    --g2: #9a6a0c;
+    --g2-soft: #f7edd8;
+    --g1: #ae2126;
+    --g1-soft: #f8e4e3;
+    --focus: #1d5e8c;
+    --shadow: 0 1px 2px rgba(20, 25, 28, 0.06), 0 8px 24px -12px rgba(20, 25, 28, 0.14);
+    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --disp: "Archivo", "IBM Plex Sans", sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  @media (prefers-color-scheme: dark) {
+    .ip {
+      --bg: #101315;
+      --surface: #181c1f;
+      --surface-2: #22272b;
+      --surface-3: #2c3237;
+      --text: #e9e5dd;
+      --text-2: #afb7bd;
+      --text-3: #818b92;
+      --line: #2e353a;
+      --line-2: #414a51;
+      --accent: #e8565b;
+      --accent-2: #f07a7e;
+      --accent-soft: #3a1e20;
+      --g3: #6bc49b;
+      --g3-soft: #1d3229;
+      --g2: #dda93f;
+      --g2-soft: #332a15;
+      --g1: #e8565b;
+      --g1-soft: #3a1e20;
+      --focus: #69aedc;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 28px -14px rgba(0, 0, 0, 0.6);
+    }
+  }
+  .ip * {
+    box-sizing: border-box;
+  }
+  .ip button {
+    font: inherit;
+  }
+  .ip a {
+    color: inherit;
+  }
+  .ip :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .ip h1,
+  .ip h2 {
+    font-family: var(--disp);
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  .ip p {
+    margin: 0;
+  }
+  .dim {
+    color: var(--text-3);
+  }
+
+  /* layout */
+  .wrap {
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 22px 16px 40px;
+  }
+  h1.ip-title {
+    font-size: 26px;
+  }
+  .sub {
+    color: var(--text-2);
+    margin: 4px 0 20px;
+    font-size: 14.5px;
+    max-width: 60ch;
+  }
+
+  /* app launcher cards */
+  .apps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    padding-top: 22px;
+  }
+  @media (max-width: 900px) {
+    .apps {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .app {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-top: 4px solid var(--accent);
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: var(--shadow);
+    text-decoration: none;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .app:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 2px 4px rgba(20, 25, 28, 0.08), 0 14px 30px -12px rgba(20, 25, 28, 0.2);
+  }
+  .app[data-soon] {
+    cursor: default;
+    border-top-color: var(--line-2);
+  }
+  .app[data-soon]:hover {
+    transform: none;
+    box-shadow: var(--shadow);
+  }
+  .apphead {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .apphead h2 {
+    font-size: 17px;
+  }
+  .app p {
+    color: var(--text-2);
+    font-size: 13.5px;
+    flex: 1;
+  }
+  .appcta {
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  /* pills */
+  .pill {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line-2);
+    color: var(--text-2);
+    white-space: nowrap;
+  }
+  .pill.g2 {
+    background: var(--g2-soft);
+    border-color: var(--g2);
+    color: var(--g2);
+    font-weight: 600;
+  }
+  .pill.g3 {
+    background: var(--g3-soft);
+    border-color: var(--g3);
+    color: var(--g3);
+    font-weight: 600;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .app,
+    .app:hover {
+      transition: none;
+      transform: none;
+    }
+  }
+</style>
+

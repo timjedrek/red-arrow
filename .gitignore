@@ -14,6 +14,9 @@ pnpm-debug.log*
 
 
 # environment variables
+.env
+.env.*
+!.env.example
 
 # macOS-specific files
 .DS_Store
@@ -25,3 +28,6 @@ pnpm-lock.yaml
 # Firebase CLI debug output
 firebase-debug.log
 firebase-debug.*.log
+
+# local images
+/Images/

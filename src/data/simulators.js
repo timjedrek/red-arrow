@@ -12,7 +12,7 @@ export const simulators = [
       "Instrument currency",
       "50 hours Commercial",
     ],
-    rentalPrice: "$79 /hour",
+    rentalPrice: "$94.00 /hour",
   },
   // {
   //   name: "FTS Simulator",

@@ -1,0 +1,1470 @@
+---
+/* Student pre-lesson data sheet — standalone app shell (same pattern as
+   /instructor/prelesson, NOT StudentLayout: the wizard UI clashes with the
+   marketing navbar/footer). All client logic lives in src/scripts/prelesson/. */
+import { verifySession } from "../lib/api-auth";
+import { getFirestore } from "firebase-admin/firestore";
+import { app } from "../firebase/server";
+import { instructors } from "../lib/prelesson/sheets";
+import PortalBar from "../components/instructor/PortalBar.astro";
+
+export const prerender = false;
+
+const claims = await verifySession(Astro.request);
+if (!claims) return Astro.redirect("/signin");
+
+const userSnap = await getFirestore(app).doc(`users/${claims.uid}`).get();
+const isStudent = userSnap.exists && userSnap.data()!["student"] === true;
+
+const instructorList = isStudent ? await instructors() : [];
+const displayName =
+  (userSnap.exists && (userSnap.data()!["name"] as string)) ||
+  (claims.name as string) ||
+  "";
+
+const plData = JSON.stringify({ instructors: instructorList, name: displayName }).replace(
+  /</g,
+  "\\u003c",
+);
+
+/* Same role-derived nav as StudentLayout so the header is uniform everywhere. */
+const isAdmin = claims.admin === true;
+const plRole = isAdmin ? "admin" : claims.instructor === true ? "instructor" : isStudent ? "student" : "";
+const plLinks = isAdmin
+  ? [
+      { label: "Dashboard", href: "/dashboard" },
+      { label: "Students", href: "/students" },
+      { label: "Pending Students", href: "/pending-students" },
+      { label: "Pre-Lesson", href: "/prelesson" },
+      { label: "Instructor", href: "/instructor" },
+      { label: "Admin", href: "/admin" },
+    ]
+  : isStudent
+    ? [{ label: "Pre-Lesson", href: "/prelesson" }]
+    : [];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Pre-Lesson Data Sheet | Red Arrow Flight Academy</title>
+    <link rel="icon" href="/red-arrow-logo.ico" sizes="any" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&display=swap"
+      rel="stylesheet"
+    />
+    <style is:global>
+      /* ---- ePOA design tokens (same system as the instructor console) ---- */
+      .pl {
+        --bg: #f4f2ed;
+        --surface: #ffffff;
+        --surface-2: #ebe7df;
+        --surface-3: #e1dcd2;
+        --text: #15191c;
+        --text-2: #48525a;
+        --text-3: #7a848c;
+        --line: #d8d2c7;
+        --line-2: #bfb7a9;
+        --accent: #ae2126;
+        --accent-2: #8e1a1f;
+        --accent-soft: #f7e6e4;
+        --g1: #ae2126;
+        --g1-soft: #f8e4e3;
+        --g2: #9a6a0c;
+        --g2-soft: #f7edd8;
+        --g3: #2c7355;
+        --g3-soft: #e3efe9;
+        --focus: #1d5e8c;
+        --shadow: 0 1px 2px rgba(20, 25, 28, 0.06), 0 8px 24px -12px rgba(20, 25, 28, 0.14);
+        --sans: "IBM Plex Sans", system-ui, sans-serif;
+        --mono: "IBM Plex Mono", ui-monospace, monospace;
+        --disp: "Archivo", var(--sans);
+      }
+      @media (prefers-color-scheme: dark) {
+        .pl {
+          --bg: #101315;
+          --surface: #181c1f;
+          --surface-2: #22272b;
+          --surface-3: #2c3237;
+          --text: #e9e5dd;
+          --text-2: #afb7bd;
+          --text-3: #818b92;
+          --line: #2e353a;
+          --line-2: #414a51;
+          --accent: #e8565b;
+          --accent-2: #f07a7e;
+          --accent-soft: #3a1e20;
+          --g1: #e8565b;
+          --g1-soft: #3a1e20;
+          --g2: #dda93f;
+          --g2-soft: #332a15;
+          --g3: #6bc49b;
+          --g3-soft: #1d3229;
+          --focus: #69aedc;
+          --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
+        }
+      }
+      html {
+        background: var(--bg);
+      }
+      body {
+        margin: 0;
+      }
+      .pl {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--sans);
+        font-size: 14px;
+        line-height: 1.45;
+        min-height: 100vh;
+      }
+      .pl *,
+      .pl *::before,
+      .pl *::after {
+        box-sizing: border-box;
+      }
+      body:has(.pl) {
+        margin: 0;
+      }
+      .pl ::selection {
+        background: var(--accent-soft);
+      }
+      .pl :focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 1px;
+      }
+
+      /* ---- view tabs (below the shared PortalBar) ---- */
+      .pl .subtabs {
+        padding: 8px 18px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--line);
+      }
+      .pl .tabs {
+        display: flex;
+        gap: 6px;
+      }
+      .pl .tab {
+        font: inherit;
+        font-weight: 600;
+        font-size: 12.5px;
+        color: var(--text-2);
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: 999px;
+        padding: 6px 14px;
+        cursor: pointer;
+      }
+      .pl .tab:hover {
+        color: var(--text);
+        background: var(--surface-2);
+      }
+      .pl .tab[aria-current="true"] {
+        color: var(--accent);
+        background: var(--accent-soft);
+        border-color: var(--accent);
+      }
+
+      /* ---- sheet head ---- */
+      .pl .sheet-head {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 22px 18px 6px;
+        display: flex;
+        align-items: baseline;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      .pl .sheet-head h1 {
+        font-family: var(--disp);
+        font-size: 24px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        margin: 0;
+      }
+      .pl .sheet-head .rev {
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--text-3);
+        letter-spacing: 0.04em;
+      }
+      .pl .sheet-head .hint {
+        margin-left: auto;
+      }
+      .pl .sheet-sub {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 0 18px;
+      }
+
+      /* ---- layout ---- */
+      .pl .layout {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 12px 18px 96px;
+        display: grid;
+        grid-template-columns: 208px minmax(0, 1fr);
+        gap: 18px;
+        align-items: start;
+      }
+      @media (max-width: 860px) {
+        .pl .layout {
+          grid-template-columns: 1fr;
+        }
+        .pl .rail {
+          position: static;
+          flex-direction: row;
+          flex-wrap: wrap;
+        }
+      }
+      .pl .rail {
+        position: sticky;
+        top: 70px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        box-shadow: var(--shadow);
+        padding: 8px;
+      }
+      .pl .rail button {
+        font: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        text-align: left;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        color: var(--text-2);
+        background: transparent;
+        border: 0;
+        border-radius: 8px;
+        padding: 8px 10px;
+        cursor: pointer;
+      }
+      .pl .rail button:hover {
+        background: var(--surface-2);
+        color: var(--text);
+      }
+      .pl .rail button[aria-current="step"] {
+        background: var(--surface-3);
+        color: var(--text);
+      }
+      .pl .dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--line-2);
+        flex: 0 0 auto;
+      }
+      .pl .dot.ok {
+        background: var(--g3);
+      }
+      .pl .dot.warn {
+        background: var(--g2);
+      }
+      .pl .dot.bad {
+        background: var(--g1);
+      }
+      .pl .cnt {
+        margin-left: auto;
+        font-family: var(--mono);
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--g1);
+      }
+      .pl .steps {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        min-width: 0;
+      }
+
+      /* ---- cards ---- */
+      .pl .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        box-shadow: var(--shadow);
+        padding: 16px 18px 18px;
+      }
+      .pl .card > h2 {
+        font-family: var(--disp);
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+        margin: 0 0 10px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--line);
+      }
+      .pl .card h3 {
+        font-family: var(--disp);
+        font-size: 13px;
+        font-weight: 700;
+        margin: 0 0 8px;
+      }
+      .pl .lead {
+        color: var(--text-2);
+        font-size: 13px;
+        margin: 0 0 12px;
+      }
+      .pl .hint {
+        color: var(--text-3);
+        font-size: 12px;
+        margin: 8px 0 0;
+      }
+      .pl .unit {
+        font-family: var(--mono);
+        font-size: 10.5px;
+        color: var(--text-3);
+        display: block;
+        letter-spacing: 0.03em;
+      }
+      th .pl .unit,
+      .pl th .unit {
+        display: inline;
+        margin-left: 5px;
+      }
+      .pl .far {
+        font-family: var(--mono);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+      .pl .muted {
+        color: var(--text-3);
+      }
+      .pl .num {
+        font-family: var(--mono);
+        font-variant-numeric: tabular-nums;
+      }
+      .pl .cols2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 14px;
+        align-items: start;
+      }
+      .pl .cols2 > .card {
+        box-shadow: none;
+        border-color: var(--line);
+        background: var(--surface-2);
+        padding: 14px 16px 16px;
+      }
+
+      /* ---- fields ---- */
+      .pl .fields {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 12px 14px;
+      }
+      .pl .field {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        min-width: 0;
+      }
+      .pl .field > span,
+      .pl .field > label,
+      .pl label.chk > span {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--text-2);
+      }
+      .pl .field.wide {
+        grid-column: 1 / -1;
+      }
+      .pl input,
+      .pl select,
+      .pl textarea {
+        font: inherit;
+        font-size: 13.5px;
+        color: var(--text);
+        background: var(--bg);
+        border: 1px solid var(--line-2);
+        border-radius: 8px;
+        padding: 8px 10px;
+        width: 100%;
+      }
+      .pl textarea {
+        resize: vertical;
+        min-height: 74px;
+      }
+      .pl input.n {
+        font-family: var(--mono);
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+        width: 100%;
+        min-width: 0;
+      }
+      .pl select {
+        appearance: none;
+        background-image: linear-gradient(45deg, transparent 50%, var(--text-3) 50%),
+          linear-gradient(135deg, var(--text-3) 50%, transparent 50%);
+        background-position: calc(100% - 16px) 55%, calc(100% - 11px) 55%;
+        background-size: 5px 5px;
+        background-repeat: no-repeat;
+        padding-right: 30px;
+      }
+      .pl input:disabled,
+      .pl select:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+      .pl input[type="date"] {
+        font-family: var(--mono);
+      }
+      .pl input[type="checkbox"] {
+        width: auto;
+        accent-color: var(--accent);
+      }
+
+      /* FRAT segment rows */
+      .pl .frow {
+        display: grid;
+        grid-template-columns: minmax(220px, 1.15fr) 2fr;
+        gap: 10px 14px;
+        padding: 11px 2px;
+        border-bottom: 1px solid var(--line);
+        align-items: center;
+      }
+      .pl .frow:last-child {
+        border-bottom: 0;
+      }
+      .pl .frow .fl {
+        font-weight: 600;
+        font-size: 13px;
+      }
+      .pl .frow .fl small {
+        display: block;
+        font-weight: 400;
+        font-size: 12px;
+        color: var(--text-3);
+      }
+      .pl .seg {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 5px;
+      }
+      .pl .seg label {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        align-items: center;
+        text-align: center;
+        font-size: 11.5px;
+        line-height: 1.3;
+        color: var(--text-2);
+        background: var(--bg);
+        border: 1px solid var(--line-2);
+        border-radius: 8px;
+        padding: 6px 6px;
+        cursor: pointer;
+        min-width: 0;
+      }
+      .pl .seg label em {
+        font-style: normal;
+        font-family: var(--mono);
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        color: var(--text-3);
+      }
+      .pl .seg label input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .pl .seg label:hover {
+        border-color: var(--text-3);
+      }
+      .pl .seg label.l0:has(input:checked),
+      .pl .seg label.l1:has(input:checked),
+      .pl .seg label.l2:has(input:checked) {
+        color: var(--text);
+        background: var(--surface-3);
+        border-color: var(--text-2);
+      }
+      .pl .seg label.l2:has(input:checked) {
+        background: var(--g1-soft);
+        border-color: var(--g1);
+      }
+      .pl .seg label.l1:has(input:checked) {
+        background: var(--g2-soft);
+        border-color: var(--g2);
+      }
+      .pl .seg label.l0:has(input:checked) {
+        background: var(--g3-soft);
+        border-color: var(--g3);
+      }
+      .pl .seg .na {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--line-2);
+        border: 1px dashed var(--line);
+        border-radius: 8px;
+        min-height: 44px;
+      }
+      .pl .frow .auto {
+        grid-column: 1 / -1;
+        font-size: 12px;
+        color: var(--text-3);
+      }
+      .pl .frow .auto b {
+        color: var(--text);
+      }
+      @media (max-width: 700px) {
+        .pl .frow {
+          grid-template-columns: 1fr;
+        }
+        .pl .seg {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+
+      /* personal minimums minis */
+      .pl .minis {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+        gap: 10px 14px;
+      }
+
+      /* checkbox lists */
+      .pl .checks {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .pl .chk {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        padding: 7px 8px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      .pl .chk:hover {
+        background: var(--surface-2);
+      }
+      .pl .chk input {
+        margin-top: 2px;
+        flex: 0 0 auto;
+      }
+      .pl .chk > span {
+        letter-spacing: 0;
+        text-transform: none;
+        font-size: 13px;
+        font-weight: 400;
+        color: var(--text);
+      }
+      .pl .chk small {
+        display: block;
+        color: var(--text-3);
+        font-size: 11.5px;
+        font-family: var(--mono);
+        letter-spacing: 0.02em;
+      }
+
+      /* ---- tables ---- */
+      .pl .tscroll {
+        overflow-x: auto;
+        margin-top: 4px;
+      }
+      .pl table.wx,
+      .pl table.wb {
+        border-collapse: collapse;
+        width: 100%;
+        min-width: 560px;
+      }
+      .pl table th,
+      .pl table td {
+        border-bottom: 1px solid var(--line);
+        padding: 8px 10px;
+        text-align: left;
+        vertical-align: middle;
+        font-size: 13px;
+      }
+      .pl table thead th {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-2);
+        border-bottom: 1px solid var(--line-2);
+      }
+      .pl table tbody th[scope="row"] {
+        font-weight: 600;
+        width: 34%;
+      }
+      .pl table tbody tr:hover {
+        background: var(--surface-2);
+      }
+      .pl table .r {
+        text-align: right;
+      }
+      .pl table td.na {
+        color: var(--line-2);
+        text-align: center;
+      }
+      .pl table tr.calc th,
+      .pl table tr.calc td {
+        background: var(--surface-2);
+      }
+      .pl table tr.calc {
+        border-top: 2px solid var(--line-2);
+      }
+      .pl table tr.total th,
+      .pl table tr.total td {
+        font-weight: 600;
+        border-bottom: 1px solid var(--line-2);
+      }
+      .pl table td input.n {
+        max-width: 130px;
+        margin-left: auto;
+        display: block;
+      }
+
+      /* CG chart */
+      .pl .cg svg {
+        width: 100%;
+        max-width: 460px;
+        height: auto;
+        display: block;
+      }
+      .pl .cg line.g {
+        stroke: var(--line);
+        stroke-width: 1;
+      }
+      .pl .cg text {
+        font-family: var(--mono);
+        font-size: 10px;
+        fill: var(--text-3);
+      }
+      .pl .cg text.lab {
+        fill: var(--text-2);
+        font-weight: 600;
+      }
+      .pl .cg polygon.norm {
+        fill: var(--g3-soft);
+        stroke: var(--g3);
+        stroke-width: 1.5;
+      }
+      .pl .cg polyline.util {
+        fill: none;
+        stroke: var(--g2);
+        stroke-width: 1.5;
+        stroke-dasharray: 5 4;
+      }
+      .pl .cg polyline.path {
+        fill: none;
+        stroke: var(--accent);
+        stroke-width: 1.5;
+      }
+      .pl .cg circle.pt {
+        fill: var(--accent);
+      }
+      .pl .cg circle.pt.hollow {
+        fill: var(--surface);
+        stroke: var(--accent);
+        stroke-width: 2;
+      }
+      .pl .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+        margin-top: 10px;
+        font-size: 12px;
+        color: var(--text-2);
+      }
+      .pl .legend span::before {
+        content: "";
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border-radius: 3px;
+        margin-right: 6px;
+        vertical-align: -1px;
+        background: var(--g3-soft);
+        border: 1.5px solid var(--g3);
+      }
+      .pl .legend span + span::before {
+        background: transparent;
+        border: 1.5px dashed var(--g2);
+      }
+      .pl .legend span + span + span::before {
+        background: var(--accent);
+        border-color: var(--accent);
+      }
+      .pl .legend span + span + span + span::before {
+        background: var(--surface);
+        border: 2px solid var(--accent);
+      }
+
+      /* ---- pills / banners ---- */
+      .pl .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-family: var(--mono);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        padding: 3px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--line-2);
+        color: var(--text-2);
+        background: var(--surface);
+        white-space: nowrap;
+      }
+      .pl .pill i {
+        font-style: normal;
+        font-size: 10px;
+      }
+      .pl .pill.ok {
+        color: var(--g3);
+        border-color: var(--g3);
+        background: var(--g3-soft);
+      }
+      .pl .pill.warn {
+        color: var(--g2);
+        border-color: var(--g2);
+        background: var(--g2-soft);
+      }
+      .pl .pill.bad {
+        color: var(--g1);
+        border-color: var(--g1);
+        background: var(--g1-soft);
+      }
+      .pl .pill.none {
+        color: var(--text-3);
+      }
+      .pl .banner {
+        border-radius: 10px;
+        border: 1px solid var(--line-2);
+        padding: 10px 14px;
+        font-size: 13px;
+        margin: 10px 0;
+      }
+      .pl .banner.bad {
+        background: var(--g1-soft);
+        border-color: var(--g1);
+        color: var(--g1);
+        font-weight: 600;
+      }
+      .pl .banner.warn {
+        background: var(--g2-soft);
+        border-color: var(--g2);
+        color: var(--text);
+      }
+      .pl .banner.ok {
+        background: var(--g3-soft);
+        border-color: var(--g3);
+        color: var(--text);
+      }
+
+      /* ---- review step ---- */
+      .pl .sumgrid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 10px;
+      }
+      .pl button.sum {
+        font: inherit;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 7px;
+        text-align: left;
+        background: var(--surface-2);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px 14px;
+        cursor: pointer;
+      }
+      .pl button.sum:hover {
+        border-color: var(--line-2);
+        background: var(--surface-3);
+      }
+      .pl .sum .lbl {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-2);
+      }
+      .pl .needlist h3 {
+        margin: 12px 0 4px;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        color: var(--text-2);
+      }
+      .pl .needlist ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .pl .needlist button {
+        font: inherit;
+        font-size: 13px;
+        color: var(--g1);
+        background: var(--g1-soft);
+        border: 1px solid transparent;
+        border-radius: 8px;
+        padding: 6px 12px;
+        cursor: pointer;
+        text-align: left;
+        width: 100%;
+      }
+      .pl .needlist button:hover {
+        border-color: var(--g1);
+      }
+      .pl .issues {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .pl .issues li {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        font-size: 13px;
+      }
+      .pl label.chk.agree {
+        align-items: center;
+        background: var(--surface-2);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px 14px;
+      }
+      .pl label.chk.agree > span {
+        font-size: 13px;
+        font-weight: 400;
+        text-transform: none;
+        letter-spacing: 0;
+        color: var(--text);
+      }
+      .pl .submitrow {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+        margin-top: 14px;
+      }
+      .pl #submitMsg {
+        min-height: 18px;
+      }
+
+      /* ---- buttons ---- */
+      .pl .btn {
+        font: inherit;
+        font-weight: 600;
+        font-size: 13.5px;
+        color: var(--text);
+        background: var(--surface-2);
+        border: 1px solid var(--line-2);
+        border-radius: 8px;
+        padding: 9px 16px;
+        cursor: pointer;
+      }
+      .pl .btn:hover {
+        border-color: var(--text-3);
+      }
+      .pl .btn.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      .pl .btn.primary:hover {
+        background: var(--accent-2);
+        border-color: var(--accent-2);
+      }
+      .pl .btn.ghost {
+        background: transparent;
+        border-style: dashed;
+        color: var(--text-3);
+      }
+      .pl .btn.sm {
+        font-size: 12px;
+        padding: 5px 11px;
+      }
+      .pl .btn:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+
+      /* ---- sticky bottom bar ---- */
+      .pl .bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 18px;
+        background: var(--surface);
+        border-top: 1px solid var(--line);
+        box-shadow: 0 -1px 2px rgba(20, 25, 28, 0.06);
+      }
+      .pl .chips {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-right: auto;
+      }
+      @media (max-width: 700px) {
+        .pl .chips {
+          display: none;
+        }
+      }
+
+      /* ---- my sheets ---- */
+      .pl .split {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 18px;
+        display: grid;
+        grid-template-columns: 340px minmax(0, 1fr);
+        gap: 18px;
+        align-items: start;
+      }
+      @media (max-width: 900px) {
+        .pl .split {
+          grid-template-columns: 1fr;
+        }
+      }
+      .pl .list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 10px;
+      }
+      .pl .list .li {
+        font: inherit;
+        color: var(--text);
+        text-align: left;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 11px 13px;
+        cursor: pointer;
+        box-shadow: var(--shadow);
+      }
+      .pl .list .li:hover {
+        border-color: var(--line-2);
+      }
+      .pl .list .li[aria-current="true"] {
+        border-color: var(--accent);
+      }
+      .pl .li .li-top {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        font-weight: 600;
+        font-size: 13.5px;
+      }
+      .pl .li .li-top .num {
+        margin-left: auto;
+        color: var(--text-3);
+        font-size: 11.5px;
+      }
+      .pl .li .li-pills {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .pl .empty {
+        color: var(--text-3);
+        font-size: 13px;
+        background: var(--surface);
+        border: 1px dashed var(--line-2);
+        border-radius: 10px;
+        padding: 16px;
+      }
+      .pl .detail {
+        min-height: 320px;
+      }
+      .pl .dhead {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+      }
+      .pl .dhead h3 {
+        margin: 0;
+        font-family: var(--disp);
+        font-size: 17px;
+        font-weight: 700;
+      }
+      .pl .kv {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 8px 18px;
+        margin: 8px 0 14px;
+      }
+      .pl .kv > div {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        font-size: 13.5px;
+        border-bottom: 1px dotted var(--line);
+        padding-bottom: 5px;
+      }
+      .pl .kv span {
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        color: var(--text-3);
+      }
+      .pl .detail h4 {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        color: var(--text-2);
+        margin: 16px 0 6px;
+      }
+      .pl .detail table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      .pl .detail table th,
+      .pl .detail table td {
+        border-bottom: 1px solid var(--line);
+        padding: 6px 10px;
+        font-size: 12.5px;
+        text-align: left;
+      }
+      .pl .detail table thead th {
+        font-size: 10.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-2);
+      }
+      .pl .sigbox {
+        margin-top: 10px;
+        background: var(--surface-2);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 8px;
+        max-width: 260px;
+      }
+      .pl .sigbox img {
+        display: block;
+        width: 100%;
+      }
+
+      /* solo blocks (detail view) */
+      .pl .solo {
+        border-radius: 10px;
+        border: 1px solid var(--line-2);
+        padding: 12px 14px;
+        margin: 10px 0;
+      }
+      .pl .solo.ok {
+        background: var(--g3-soft);
+        border-color: var(--g3);
+      }
+      .pl .solo.warn {
+        background: var(--g2-soft);
+        border-color: var(--g2);
+      }
+      .pl .solo.bad {
+        background: var(--g1-soft);
+        border-color: var(--g1);
+      }
+      .pl .solo-h {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .pl .solo-h h4 {
+        margin: 0;
+        font-family: var(--disp);
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .pl .solo .kv {
+        margin-top: 10px;
+        margin-bottom: 0;
+      }
+      .pl .solo .kv > div {
+        border-bottom-color: transparent;
+      }
+
+      /* missing outline + toast */
+      .pl .missing {
+        outline: 2px solid var(--g1);
+        outline-offset: 2px;
+        border-radius: 8px;
+      }
+      .pl .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 72px;
+        transform: translateX(-50%);
+        z-index: 40;
+        background: var(--text);
+        color: var(--bg);
+        font-size: 13px;
+        font-weight: 600;
+        border-radius: 999px;
+        padding: 9px 18px;
+        box-shadow: var(--shadow);
+      }
+
+      /* notice (non-students) */
+      .pl .notice-wrap {
+        max-width: 640px;
+        margin: 60px auto;
+        padding: 0 18px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="pl">
+      <PortalBar name={displayName || "Student"} role={plRole} sub={isAdmin ? "Admin portal" : "Pre-lesson data sheet"} links={plLinks} />
+      <nav class="tabs subtabs" aria-label="Views">
+        <button class="tab" type="button" id="v-sheet" data-view="sheet" aria-current="true">Data sheet</button>
+        <button class="tab" type="button" id="v-mine" data-view="mine">My sheets</button>
+      </nav>
+
+      {
+        !isStudent ? (
+          <div class="notice-wrap">
+            <div class="card">
+              <h2>Pre-lesson data sheet</h2>
+              <p class="lead">
+                Your account isn't approved as a student yet. Ask the office to approve your
+                account, then come back to fill in the sheet.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <>
+            <main id="view-sheet">
+              <div class="sheet-head">
+                <h1>Pre-Lesson Data Sheet</h1>
+                <span class="rev">Data sheet Rev 10 · Flight risk assessment Rev 1</span>
+                <span class="hint">Progress saves on this device as you type.</span>
+                <button class="btn sm" type="button" id="clearBtn">Clear form</button>
+              </div>
+              <div class="layout">
+                <nav class="rail" id="rail" aria-label="Sheet steps"></nav>
+                <div class="steps" id="pane">
+                  {/* ---- 1 · FLIGHT ---- */}
+                  <section class="step card" data-step="flight">
+                    <h2>Flight</h2>
+                    <div class="fields">
+                      <label class="field wide" for="f-name">
+                        <span>Completed by</span>
+                        <input type="text" id="f-name" data-k="name" autocomplete="name" />
+                      </label>
+                      <label class="field" for="f-date">
+                        <span>Date</span>
+                        <input type="date" id="f-date" data-k="date" />
+                      </label>
+                      <label class="field" for="f-tail">
+                        <span>N-number</span>
+                        <select id="f-tail" data-k="tail"></select>
+                      </label>
+                      <label class="field" for="f-instructor">
+                        <span>Instructor</span>
+                        <select id="f-instructor" data-k="instructor"></select>
+                        <small class="hint">They get a text when you submit.</small>
+                      </label>
+                      <label class="field" for="f-lesson">
+                        <span>Lesson</span>
+                        <input type="text" id="f-lesson" data-k="lesson" placeholder="e.g. Stage 2, Lesson 14" />
+                      </label>
+                    </div>
+                    <p class="hint" id="tailNote"></p>
+                    <h2 style="margin-top: 18px">Hobbs &amp; tach</h2>
+                    <p class="lead">
+                      Enter the out times before you start. Fill in the in times after the flight
+                      if your instructor wants them on the sheet.
+                    </p>
+                    <div class="fields">
+                      <label class="field" for="f-hobbsOut">
+                        <span>Hobbs out</span>
+                        <input class="n" type="text" inputmode="decimal" id="f-hobbsOut" data-k="hobbsOut" placeholder="hrs" />
+                      </label>
+                      <label class="field" for="f-hobbsIn">
+                        <span>Hobbs in</span>
+                        <input class="n" type="text" inputmode="decimal" id="f-hobbsIn" data-k="hobbsIn" placeholder="hrs · optional" />
+                      </label>
+                      <label class="field" for="f-tachOut">
+                        <span>Tach out</span>
+                        <input class="n" type="text" inputmode="decimal" id="f-tachOut" data-k="tachOut" placeholder="hrs" />
+                      </label>
+                      <label class="field" for="f-tachIn">
+                        <span>Tach in</span>
+                        <input class="n" type="text" inputmode="decimal" id="f-tachIn" data-k="tachIn" placeholder="hrs · optional" />
+                      </label>
+                    </div>
+                    <p class="hint num" id="timeNote"></p>
+                  </section>
+
+                  {/* ---- 2 · RISK ---- */}
+                  <section class="step card" data-step="risk" hidden>
+                    <h2>Personal minimums</h2>
+                    <p class="lead">Your own limits for today. They're compared against the weather you enter below.</p>
+                    <div class="minis">
+                      <label class="field" for="f-pm_headwind">
+                        <span>Headwind (kt)</span>
+                        <input class="n" type="text" inputmode="decimal" id="f-pm_headwind" data-k="pm_headwind" />
+                      </label>
+                      <label class="field" for="f-pm_xwind">
+                        <span>Crosswind (kt)</span>
+                        <input class="n" type="text" inputmode="decimal" id="f-pm_xwind" data-k="pm_xwind" />
+                      </label>
+                      <label class="field" for="f-pm_ceiling">
+                        <span>Ceiling (ft)</span>
+                        <input class="n" type="text" inputmode="decimal" id="f-pm_ceiling" data-k="pm_ceiling" />
+                      </label>
+                      <label class="field" for="f-pm_vis">
+                        <span>Visibility (sm)</span>
+                        <input class="n" type="text" inputmode="decimal" id="f-pm_vis" data-k="pm_vis" />
+                      </label>
+                    </div>
+                    <div class="banner warn" id="pmBanner" hidden></div>
+                    <h2 style="margin-top: 18px">Flight risk assessment</h2>
+                    <p class="lead">
+                      Pick the column that matches today. Ceiling/visibility fills in from your
+                      weather entries; for crosswind and density altitude use the numbers you
+                      worked out.
+                    </p>
+                    <div class="banner bad" id="nogoBanner" hidden></div>
+                    <div id="frat"></div>
+                    <div style="margin-top: 16px; display: flex; flex-direction: column; gap: 14px">
+                      <label class="field" for="f-hazards">
+                        <span>Additional hazards or unusual circumstances</span>
+                        <textarea id="f-hazards" data-k="hazards" placeholder="Optional"></textarea>
+                      </label>
+                      <label class="field" for="f-mitigation">
+                        <span>Risk controls and mitigation efforts</span>
+                        <textarea id="f-mitigation" data-k="mitigation" placeholder="Required for moderate or high risk items"></textarea>
+                      </label>
+                    </div>
+                    <p class="hint">
+                      <b>Moderate risk:</b> identify controls and mitigation to minimize the risk
+                      as much as reasonably practicable. If several moderate hazards cannot be
+                      effectively mitigated, consider delaying the flight or tasks within it.
+                      <b>High risk:</b> identify controls and mitigation; consider cancelling the
+                      flight or postponing tasks. *For certain risks, Red Arrow policy or FAA
+                      regulation may prohibit aircraft operations.
+                    </p>
+                  </section>
+
+                  {/* ---- 3 · WEATHER ---- */}
+                  <section class="step card" data-step="weather" hidden>
+                    <h2>Weather briefing</h2>
+                    <div class="checks" id="wxChecks"></div>
+                    <h2 style="margin-top: 18px">Preflight conditions</h2>
+                    <p class="lead">
+                      Use METAR values. Runway is the runway number you expect to use
+                      (22 = 220°); enroute uses your course. Type VRB for variable winds. Then
+                      work out headwind, crosswind, pressure altitude and density altitude
+                      yourself and enter them in the shaded rows. Your instructor will check
+                      them.
+                    </p>
+                    <div class="tscroll">
+                      <table class="wx" id="wxTable"></table>
+                    </div>
+                  </section>
+
+                  {/* ---- 4 · AIRCRAFT ---- */}
+                  <section class="step card" data-step="aircraft" hidden>
+                    <h2>Documents <span class="far">ARROW</span></h2>
+                    <div class="checks" id="docChecks"></div>
+                    <h2 style="margin-top: 18px">Inspections</h2>
+                    <p class="lead" id="inspLead"></p>
+                    <div class="tscroll">
+                      <table class="wb" id="inspTable"></table>
+                    </div>
+                    <p class="hint">* Required for IFR operations only.</p>
+                    <div class="cols2" style="margin-top: 18px">
+                      <div class="card">
+                        <h3>VFR day · FAR 91.205(b)</h3>
+                        <div class="checks" id="eqDay"></div>
+                      </div>
+                      <div class="card">
+                        <h3>VFR night · FAR 91.205(c)</h3>
+                        <p class="hint" id="nightHint" style="margin: 0 0 8px"></p>
+                        <div class="checks" id="eqNight"></div>
+                      </div>
+                    </div>
+                  </section>
+
+                  {/* ---- 5 · PERFORMANCE ---- */}
+                  <section class="step card" data-step="perf" hidden>
+                    <h2>Performance</h2>
+                    <p class="lead">
+                      Take the short-field numbers from the POH charts using today's pressure
+                      altitude, temperature, weight and wind. Compare them with the runway
+                      you'll actually use.
+                    </p>
+                    <div class="cols2">
+                      <div class="card">
+                        <h3>Short-field takeoff</h3>
+                        <div class="fields">
+                          <label class="field" for="f-perf_toGr">
+                            <span>Ground roll (ft)</span>
+                            <input class="n" type="text" inputmode="decimal" id="f-perf_toGr" data-k="perf_toGr" />
+                          </label>
+                          <label class="field" for="f-perf_to50">
+                            <span>Over 50 ft obstacle (ft)</span>
+                            <input class="n" type="text" inputmode="decimal" id="f-perf_to50" data-k="perf_to50" />
+                          </label>
+                          <label class="field" for="f-perf_toAvail">
+                            <span>Departure runway length (ft)</span>
+                            <input class="n" type="text" inputmode="decimal" id="f-perf_toAvail" data-k="perf_toAvail" />
+                          </label>
+                        </div>
+                        <p class="hint" id="perfTo"></p>
+                      </div>
+                      <div class="card">
+                        <h3>Short-field landing</h3>
+                        <div class="fields">
+                          <label class="field" for="f-perf_ldGr">
+                            <span>Ground roll (ft)</span>
+                            <input class="n" type="text" inputmode="decimal" id="f-perf_ldGr" data-k="perf_ldGr" />
+                          </label>
+                          <label class="field" for="f-perf_ld50">
+                            <span>Over 50 ft obstacle (ft)</span>
+                            <input class="n" type="text" inputmode="decimal" id="f-perf_ld50" data-k="perf_ld50" />
+                          </label>
+                          <label class="field" for="f-perf_ldAvail">
+                            <span>Destination runway length (ft)</span>
+                            <input class="n" type="text" inputmode="decimal" id="f-perf_ldAvail" data-k="perf_ldAvail" />
+                          </label>
+                        </div>
+                        <p class="hint" id="perfLd"></p>
+                      </div>
+                    </div>
+                    <p class="hint" id="perfCond"></p>
+                  </section>
+
+                  {/* ---- 6 · WEIGHT & BALANCE ---- */}
+                  <section class="step card" data-step="wb" hidden>
+                    <h2 id="wbTitle">Weight &amp; balance</h2>
+                    <div class="banner warn" id="wbNoTail">
+                      Choose the N-number on the Flight step first. The stations and the CG
+                      envelope depend on the aircraft.
+                    </div>
+                    <div id="wbBody" hidden>
+                      <div class="tscroll">
+                        <table class="wb" id="wbTable"></table>
+                      </div>
+                      <div class="cg" id="cgChart"></div>
+                      <div class="legend">
+                        <span>Normal</span>
+                        <span>Utility</span>
+                        <span>Takeoff</span>
+                        <span>Zero fuel · landing</span>
+                      </div>
+                    </div>
+                    <div class="banner" id="wbBanner" hidden></div>
+                    <p class="hint">
+                      Envelopes are for training reference only and were drawn from the Red Arrow
+                      data sheet. Always use the approved POH/AFM for the airplane you are
+                      flying. Fuel at 6 lb/gal.
+                    </p>
+                  </section>
+
+                  {/* ---- 7 · REVIEW ---- */}
+                  <section class="step card" data-step="review" hidden>
+                    <h2>Review</h2>
+                    <div class="sumgrid" id="summary"></div>
+                    <div class="card" id="needCard" hidden style="margin-top: 14px">
+                      <h2>
+                        Still to fill in <span class="far" id="needCount"></span>
+                      </h2>
+                      <div class="needlist" id="needList"></div>
+                    </div>
+                    <h2 style="margin-top: 14px">Items to look at</h2>
+                    <ul class="issues" id="issues"></ul>
+                    <div class="card" id="soloCard" hidden style="margin-top: 14px">
+                      <h2>Solo authorization</h2>
+                      <p class="lead">
+                        This is a solo flight, so your instructor has to authorize it before you
+                        fly. When you submit, <b id="soloWho">your instructor</b> gets a request
+                        and signs it on their phone. The signed authorization then shows under
+                        My sheets.
+                      </p>
+                      <label class="field" for="f-studentPhone" style="max-width: 260px">
+                        <span>Your mobile number</span>
+                        <input type="tel" id="f-studentPhone" data-k="studentPhone" placeholder="(970) 555-1234" />
+                        <small class="hint">Optional. You'll get a text when it's decided.</small>
+                      </label>
+                    </div>
+                    <label class="chk agree" style="margin-top: 16px">
+                      <input type="checkbox" id="f-certify" data-k="certify" />
+                      <span>
+                        I completed this data sheet and risk assessment myself, using current
+                        weather and the aircraft's own documents.
+                      </span>
+                    </label>
+                    <div class="submitrow">
+                      <button class="btn primary" type="button" id="submitBtn">Submit to instructor</button>
+                      <span class="hint" id="submitMsg" role="status"></span>
+                    </div>
+                  </section>
+                </div>
+              </div>
+              <div class="bar">
+                <div class="chips" id="barChips"></div>
+                <button class="btn" type="button" id="prevBtn">Back</button>
+                <button class="btn primary" type="button" id="nextBtn">Next</button>
+              </div>
+            </main>
+
+            <main id="view-mine" hidden>
+              <div class="split">
+                <div>
+                  <h2 style="font-family: var(--disp); font-size: 19px; font-weight: 800; margin: 4px 0 0">
+                    My submitted sheets
+                  </h2>
+                  <div class="list" id="mineList">
+                    <div class="empty">Loading…</div>
+                  </div>
+                </div>
+                <div class="card detail" id="mineDetail">Select a sheet to see it.</div>
+              </div>
+            </main>
+          </>
+        )
+      }
+
+      <div class="toast" id="toast" role="status" hidden></div>
+    </div>
+
+    <script is:inline type="application/json" id="pl-data" set:html={plData} />
+    <script src="../scripts/prelesson/app.ts"></script>
+  </body>
+</html>

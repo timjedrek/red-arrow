@@ -5,46 +5,34 @@ import StudentLogin from "../components/StudentLogin.astro";
 
 <StudentLayout pageTitle="Sign in">
   <StudentLogin>
-    <h1 class="text-5xl font-semibold uppercase">Sign in</h1>
+    <h1 class="text-2xl font-bold">Sign in</h1>
 
-    <form class="flex flex-col p-5 gap-2" id="signin-form">
-      <label for="email" for="email" class="font-semibold">Email</label>
-      <input
-        class="border border-black p-2 text-black rounded-sm"
-        type="email"
-        name="email"
-        id="email"
-        required
-      />
-      <label for="password" class="font-semibold">Password</label>
-      <input
-        class="border border-black p-2 text-black rounded-sm mb-5"
-        type="password"
-        name="password"
-        id="password"
-        required
-      />
-      <button type="submit" class="bg-main-red p-3 font-semibold rounded-sm"
+    <form class="flex flex-col gap-3" id="signin-form">
+      <label class="field" for="email">
+        Email
+        <input type="email" name="email" id="email" required />
+      </label>
+      <label class="field" for="password">
+        Password
+        <input type="password" name="password" id="password" required />
+      </label>
+      <button type="submit" class="btn primary w-full justify-center py-3"
         >Sign in</button
       >
-      <p class="text-red-600 text-xs max-w-36 mx-auto" id="error-message"></p>
+      <p class="msg err" id="error-message"></p>
       <button
         id="google"
-        class="bg-[#558aed] p-3 flex gap-3 justify-center items-center rounded-sm"
+        class="btn w-full justify-center py-3"
       >
-        <img src="/google-icon.webp" alt="google-icon" class="h-5" />
+        <img src="/google-icon.webp" alt="" class="h-5" />
         <p class="font-semibold">Sign in with Google</p>
       </button>
     </form>
     <p>
-      New here? <a href="/register" class="underline hover:text-blue-600"
-        >Create an account</a
-      >
+      New here? <a href="/register">Create an account</a>
     </p>
     <p>
-      <a href="/forgot-your-password" class="underline hover:text-blue-600"
-        >Forgot your password?</a
-      >
+      <a href="/forgot-your-password">Forgot your password?</a>
     </p>
   </StudentLogin>
 </StudentLayout>
@@ -60,8 +48,15 @@ import StudentLogin from "../components/StudentLogin.astro";
 
   const auth = getAuth(app);
 
-  auth.onAuthStateChanged((user) => {
+  auth.onAuthStateChanged(async (user) => {
     if (user) {
+      /* Mint the __session cookie before leaving — SSR-gated pages and
+         cookie-verified APIs need it (Firebase Hosting only forwards
+         __session). */
+      const idToken = await user.getIdToken();
+      await fetch("/api/auth/signin", {
+        headers: { Authorization: `Bearer ${idToken}` },
+      });
       window.location.href = "/dashboard";
     }
   });
@@ -74,7 +69,11 @@ import StudentLogin from "../components/StudentLogin.astro";
 
     try {
       await signInWithEmailAndPassword(auth, email, password)
-        .then(() => {
+        .then(async (cred) => {
+          const idToken = await cred.user.getIdToken();
+          await fetch("/api/auth/signin", {
+            headers: { Authorization: `Bearer ${idToken}` },
+          });
           window.location.href = "/dashboard";
         })
         .catch((error) => {

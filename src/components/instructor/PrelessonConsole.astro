@@ -1,0 +1,1245 @@
+---
+/* Pre-lesson instructor console — ePOA design system (shared with the hub). */
+import PortalBar from "./PortalBar.astro";
+
+interface Props {
+  name: string;
+  role: "instructor" | "admin";
+  canSign: boolean;
+  sheets?: Record<string, unknown>[];
+  admin?: boolean;
+}
+const { name, role, canSign, sheets, admin } = Astro.props as Props;
+---
+
+<div class="ip" data-can-sign={String(canSign)}>
+  <PortalBar name={name} role={role} sub="Pre-Lesson Console" back />
+
+  <main class="wrap">
+    <h1 class="ip-title">Pre-Lesson sheets</h1>
+    <p class="sub">
+      Review student submissions and sign solo endorsements.
+    </p>
+
+    <div class="stats" id="ip-stats">
+      <div class="stat"><div class="n" id="ip-st-open">–</div><div class="l">Open</div></div>
+      <div class="stat"><div class="n" id="ip-st-solo">–</div><div class="l">Solo requested</div></div>
+      <div class="stat"><div class="n" id="ip-st-done">–</div><div class="l">Reviewed</div></div>
+    </div>
+
+    <div class="tabsrow">
+      <div class="tabs" id="ip-tabs" role="tablist">
+        <button data-filter="all" aria-current="true" type="button">All</button>
+        <button data-filter="open" type="button">Open</button>
+        <button data-filter="solo" type="button">Solo requested</button>
+        <button data-filter="done" type="button">Reviewed</button>
+      </div>
+      {admin && (
+        <button class="btn sm" id="ip-showall" type="button" aria-pressed="false">
+          Show all instructors
+        </button>
+      )}
+    </div>
+
+    <div class="card">
+      <div class="cardhead">
+        <h2>Submitted sheets</h2>
+        <span class="cardtag mono" id="ip-count"></span>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Tail</th>
+              <th>Flight date</th>
+              <th>Submitted</th>
+              <th>Status</th>
+              <th class="rowend">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="ip-rows"></tbody>
+        </table>
+      </div>
+    </div>
+    <p class="loadmsg" id="ip-loadmsg"></p>
+  </main>
+
+  <!-- review modal -->
+  <div class="modal-backdrop" id="ip-review-backdrop" hidden>
+    <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="ip-review-title">
+      <div class="modalhead">
+        <h2 id="ip-review-title">Review sheet</h2>
+        <button class="btn sm ghostx" id="ip-review-x" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modalbody">
+        <p class="kv" id="ip-review-meta"></p>
+        <div id="ip-review-detail"><p class="muted">Loading sheet…</p></div>
+        <div class="field">
+          <label for="ip-review-notes">Instructor notes</label>
+          <textarea id="ip-review-notes" rows="4" placeholder="Anything worth recording about this pre-lesson…"></textarea>
+        </div>
+        <p class="modalerr" id="ip-review-err"></p>
+      </div>
+      <div class="modalfoot">
+        <button class="btn sm" id="ip-review-close" type="button">Close</button>
+        <button class="btn sm primary" id="ip-review-save" type="button">Mark reviewed</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- solo sign modal -->
+  <div class="modal-backdrop" id="ip-solo-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="ip-solo-title">
+      <div class="modalhead">
+        <h2 id="ip-solo-title">Sign solo endorsement</h2>
+        <button class="btn sm ghostx" id="ip-solo-x" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modalbody">
+        <p class="kv" id="ip-solo-meta"></p>
+        <div class="warnbox">
+          You are endorsing this student to fly <b>solo</b>. Your CFI certificate
+          number and expiry are recorded on the sheet — captured fresh every time.
+        </div>
+        <div class="formrow">
+          <div class="field">
+            <label for="ip-solo-cert">CFI certificate #</label>
+            <input id="ip-solo-cert" class="mono" inputmode="numeric" autocomplete="off" placeholder="3124990" />
+          </div>
+          <div class="field">
+            <label for="ip-solo-exp">Expiry (MM/YYYY)</label>
+            <input id="ip-solo-exp" class="mono" autocomplete="off" placeholder="03/2028" />
+          </div>
+        </div>
+        <label class="attest">
+          <input type="checkbox" id="ip-solo-attest" />
+          I attest this student is prepared and safe for solo flight in the aircraft above.
+        </label>
+        <p class="modalerr" id="ip-solo-err"></p>
+      </div>
+      <div class="modalfoot">
+        <button class="btn sm" id="ip-solo-close" type="button">Close</button>
+        <button class="btn sm primary" id="ip-solo-save" type="button">Sign endorsement</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .ip {
+    --bg: #f4f2ed;
+    --surface: #ffffff;
+    --surface-2: #ebe7df;
+    --surface-3: #e1dcd2;
+    --text: #15191c;
+    --text-2: #48525a;
+    --text-3: #7a848c;
+    --line: #d8d2c7;
+    --line-2: #bfb7a9;
+    --accent: #ae2126;
+    --accent-2: #8e1a1f;
+    --accent-soft: #f7e6e4;
+    --g3: #2c7355;
+    --g3-soft: #e3efe9;
+    --g2: #9a6a0c;
+    --g2-soft: #f7edd8;
+    --g1: #ae2126;
+    --g1-soft: #f8e4e3;
+    --focus: #1d5e8c;
+    --shadow: 0 1px 2px rgba(20, 25, 28, 0.06), 0 8px 24px -12px rgba(20, 25, 28, 0.14);
+    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --disp: "Archivo", "IBM Plex Sans", sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  @media (prefers-color-scheme: dark) {
+    .ip {
+      --bg: #101315;
+      --surface: #181c1f;
+      --surface-2: #22272b;
+      --surface-3: #2c3237;
+      --text: #e9e5dd;
+      --text-2: #afb7bd;
+      --text-3: #818b92;
+      --line: #2e353a;
+      --line-2: #414a51;
+      --accent: #e8565b;
+      --accent-2: #f07a7e;
+      --accent-soft: #3a1e20;
+      --g3: #6bc49b;
+      --g3-soft: #1d3229;
+      --g2: #dda93f;
+      --g2-soft: #332a15;
+      --g1: #e8565b;
+      --g1-soft: #3a1e20;
+      --focus: #69aedc;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 28px -14px rgba(0, 0, 0, 0.6);
+    }
+  }
+  .ip * {
+    box-sizing: border-box;
+  }
+  .ip button {
+    font: inherit;
+  }
+  .ip input,
+  .ip textarea {
+    font: inherit;
+    color: inherit;
+  }
+  .ip :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .ip h1,
+  .ip h2 {
+    font-family: var(--disp);
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  .ip p {
+    margin: 0;
+  }
+  .mono {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    align-items: center;
+  }
+  .mark {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-right: auto;
+    min-width: 0;
+    color: var(--accent);
+  }
+  .mark b {
+    font-family: var(--disp);
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text);
+    white-space: nowrap;
+    display: block;
+  }
+  .mark span {
+    font-size: 11.5px;
+    color: var(--text-3);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    display: block;
+    margin-top: -2px;
+  }
+  .clock {
+    font-size: 19px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+  .clock small {
+    display: block;
+    font-family: var(--sans);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-3);
+    font-weight: 600;
+  }
+  .rolechip {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .wrap {
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 22px 16px 40px;
+  }
+  .ip-title {
+    font-size: 26px;
+  }
+  .sub {
+    color: var(--text-2);
+    margin: 4px 0 20px;
+    font-size: 14.5px;
+    max-width: 60ch;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+    padding-top: 22px;
+  }
+  @media (max-width: 720px) {
+    .stats {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--accent);
+    border-radius: 10px;
+    padding: 12px 16px;
+    box-shadow: var(--shadow);
+  }
+  .stat .n {
+    font-family: var(--mono);
+    font-size: 26px;
+    font-weight: 600;
+  }
+  .stat .l {
+    font-size: 11px;
+    color: var(--text-2);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+
+  .tabsrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .tabsrow .tabs {
+    margin-bottom: 0;
+  }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .tabs button {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--text-2);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tabs button:hover {
+    background: var(--surface-2);
+  }
+  .tabs button[aria-current="true"] {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .cardhead {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  .cardhead h2 {
+    font-size: 15px;
+  }
+  .cardtag {
+    font-size: 11px;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+  .tablewrap {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  /* Table rows/cells are built client-side, so cell rules must be
+     :global — scoped selectors never match runtime-created nodes. */
+  table :global(th) {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-2);
+    text-align: left;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    font-weight: 600;
+  }
+  table :global(td) {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+  }
+  table :global(th:first-child),
+  table :global(td:first-child) {
+    padding-left: 20px;
+  }
+  table :global(tr:last-child td) {
+    border-bottom: none;
+  }
+  table :global(tbody tr:hover td) {
+    background: var(--surface-2);
+  }
+  table :global(.rowend) {
+    text-align: right;
+    white-space: nowrap;
+  }
+  table :global(.pill) {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line-2);
+    color: var(--text-2);
+    white-space: nowrap;
+  }
+  table :global(.pill.g1) {
+    background: var(--g1-soft);
+    border-color: var(--g1);
+    color: var(--g1);
+    font-weight: 600;
+  }
+  table :global(.pill.g2) {
+    background: var(--g2-soft);
+    border-color: var(--g2);
+    color: var(--g2);
+    font-weight: 600;
+  }
+  table :global(.pill.g3) {
+    background: var(--g3-soft);
+    border-color: var(--g3);
+    color: var(--g3);
+  }
+  table :global(.rowbtns) {
+    display: inline-flex;
+    gap: 6px;
+  }
+  .empty {
+    padding: 28px 18px;
+    text-align: center;
+    color: var(--text-3);
+    font-size: 14px;
+  }
+  .loadmsg {
+    color: var(--g1);
+    font-size: 13.5px;
+    margin-top: 12px;
+    min-height: 1.2em;
+  }
+
+  .btn {
+    border: 1px solid var(--line-2);
+    background: var(--surface-2);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    box-shadow: var(--shadow);
+  }
+  .btn:hover {
+    background: var(--surface-3);
+  }
+  .btn.primary {
+    background: var(--accent);
+    border-color: var(--accent-2);
+    color: #fff;
+  }
+  .btn.primary:hover {
+    background: var(--accent-2);
+  }
+  .btn.sm {
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+  .btn.sm[aria-pressed="true"] {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent-2);
+  }
+  .btn.sm.ghostx {
+    background: none;
+    border: none;
+    box-shadow: none;
+    color: var(--text-3);
+    font-size: 15px;
+    padding: 4px 8px;
+  }
+  .btn.sm.ghostx:hover {
+    color: var(--text);
+    background: var(--surface-2);
+  }
+  /* Runtime-created buttons inside the table need global variants too */
+  table :global(.mono) {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+  table :global(.btn) {
+    border: 1px solid var(--line-2);
+    background: var(--surface-2);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    box-shadow: var(--shadow);
+  }
+  table :global(.btn:hover) {
+    background: var(--surface-3);
+  }
+  table :global(.btn.primary) {
+    background: var(--accent);
+    border-color: var(--accent-2);
+    color: #fff;
+  }
+  table :global(.btn.primary:hover) {
+    background: var(--accent-2);
+  }
+  table :global(.btn.sm) {
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    background: rgba(12, 15, 17, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  /* `hidden` must win over display:flex, or the dialog shows on page load */
+  .modal-backdrop[hidden] {
+    display: none;
+  }
+  .modal {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    width: min(560px, 100%);
+    max-height: min(86vh, 720px);
+    overflow-y: auto;
+    box-shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.45);
+  }
+  .modalhead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  .modalhead h2 {
+    font-size: 16px;
+  }
+  .modalbody {
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .modalfoot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 14px 18px;
+    border-top: 1px dashed var(--line);
+  }
+  .kv {
+    font-size: 13.5px;
+    color: var(--text-2);
+  }
+  .kv b {
+    color: var(--text);
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    flex: 1;
+  }
+  .field label {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-2);
+    font-weight: 600;
+  }
+  .field input,
+  .field textarea {
+    border: 1px solid var(--line-2);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 14px;
+    background: var(--bg);
+  }
+  .formrow {
+    display: flex;
+    gap: 10px;
+  }
+  @media (max-width: 480px) {
+    .formrow {
+      flex-direction: column;
+    }
+  }
+  .attest {
+    display: flex;
+    gap: 9px;
+    align-items: flex-start;
+    font-size: 13.5px;
+    color: var(--text-2);
+    cursor: pointer;
+  }
+  .attest input {
+    margin-top: 2px;
+    accent-color: var(--accent);
+  }
+  .warnbox {
+    background: var(--g2-soft);
+    border: 1px solid var(--g2);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+  .modalerr {
+    color: var(--g1);
+    font-size: 13px;
+    min-height: 1.2em;
+    font-weight: 600;
+  }
+  .modal.wide {
+    width: min(760px, 100%);
+  }
+  /* Full-sheet detail inside the review modal (runtime-rendered via
+     detailHtml — mock classes, so :global scoped to the container). */
+  #ip-review-detail {
+    border-top: 1px dashed var(--line);
+    padding-top: 12px;
+  }
+  #ip-review-detail :global(h4) {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--text-2);
+    margin: 16px 0 6px;
+  }
+  #ip-review-detail :global(.dhead) {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  #ip-review-detail :global(.dhead h3) {
+    margin: 0;
+    font-size: 15px;
+    font-family: var(--disp);
+  }
+  #ip-review-detail :global(.muted) {
+    color: var(--text-3);
+  }
+  #ip-review-detail :global(.hint) {
+    color: var(--text-3);
+    font-size: 12px;
+  }
+  #ip-review-detail :global(.pill) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line-2);
+    color: var(--text-2);
+    white-space: nowrap;
+  }
+  #ip-review-detail :global(.pill i) {
+    font-style: normal;
+    font-size: 10px;
+  }
+  #ip-review-detail :global(.pill.ok) {
+    color: var(--g3);
+    border-color: var(--g3);
+    background: var(--g3-soft);
+  }
+  #ip-review-detail :global(.pill.warn) {
+    color: var(--g2);
+    border-color: var(--g2);
+    background: var(--g2-soft);
+  }
+  #ip-review-detail :global(.pill.bad) {
+    color: var(--g1);
+    border-color: var(--g1);
+    background: var(--g1-soft);
+  }
+  #ip-review-detail :global(.pill.none) {
+    color: var(--text-3);
+  }
+  #ip-review-detail :global(.banner) {
+    border-radius: 8px;
+    border: 1px solid var(--line-2);
+    padding: 10px 12px;
+    font-size: 13px;
+    margin: 10px 0;
+  }
+  #ip-review-detail :global(.banner.ok) {
+    background: var(--g3-soft);
+    border-color: var(--g3);
+  }
+  #ip-review-detail :global(.banner.warn) {
+    background: var(--g2-soft);
+    border-color: var(--g2);
+  }
+  #ip-review-detail :global(.banner.bad) {
+    background: var(--g1-soft);
+    border-color: var(--g1);
+    color: var(--g1);
+    font-weight: 600;
+  }
+  #ip-review-detail :global(.sumgrid) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px;
+  }
+  #ip-review-detail :global(.sum) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  #ip-review-detail :global(.sum .lbl) {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-2);
+  }
+  #ip-review-detail :global(.issues) {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+  }
+  #ip-review-detail :global(.issues li) {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  #ip-review-detail :global(.kv) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 6px 16px;
+    margin: 8px 0 12px;
+    font-size: 13px;
+    color: var(--text);
+  }
+  #ip-review-detail :global(.kv > div) {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    border-bottom: 1px dotted var(--line);
+    padding-bottom: 4px;
+  }
+  #ip-review-detail :global(.kv span) {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+  #ip-review-detail :global(.tscroll) {
+    overflow-x: auto;
+  }
+  #ip-review-detail :global(table) {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  #ip-review-detail :global(table th),
+  #ip-review-detail :global(table td) {
+    border-bottom: 1px solid var(--line);
+    padding: 6px 10px;
+    font-size: 12.5px;
+    text-align: left;
+  }
+  #ip-review-detail :global(table thead th) {
+    font-size: 10.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-2);
+  }
+  #ip-review-detail :global(table tbody th[scope="row"]) {
+    font-weight: 600;
+    width: 45%;
+  }
+  #ip-review-detail :global(.solo) {
+    border-radius: 8px;
+    border: 1px solid var(--line-2);
+    padding: 10px 12px;
+    margin: 10px 0;
+  }
+  #ip-review-detail :global(.solo.ok) {
+    background: var(--g3-soft);
+    border-color: var(--g3);
+  }
+  #ip-review-detail :global(.solo.warn) {
+    background: var(--g2-soft);
+    border-color: var(--g2);
+  }
+  #ip-review-detail :global(.solo.bad) {
+    background: var(--g1-soft);
+    border-color: var(--g1);
+  }
+  #ip-review-detail :global(.solo-h) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  #ip-review-detail :global(.solo-h h4) {
+    margin: 0;
+    font-size: 13px;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--text);
+  }
+  #ip-review-detail :global(.sigbox) {
+    margin-top: 8px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 6px;
+    max-width: 220px;
+  }
+  #ip-review-detail :global(.sigbox img) {
+    display: block;
+    width: 100%;
+  }
+  #ip-review-detail :global(.cg svg) {
+    width: 100%;
+    max-width: 420px;
+    height: auto;
+    display: block;
+  }
+  #ip-review-detail :global(.cg line.g) {
+    stroke: var(--line);
+  }
+  #ip-review-detail :global(.cg text) {
+    font-family: var(--mono);
+    font-size: 10px;
+    fill: var(--text-3);
+  }
+  #ip-review-detail :global(.cg text.lab) {
+    fill: var(--text-2);
+    font-weight: 600;
+  }
+  #ip-review-detail :global(.cg polygon.norm) {
+    fill: var(--g3-soft);
+    stroke: var(--g3);
+    stroke-width: 1.5;
+  }
+  #ip-review-detail :global(.cg polyline.util) {
+    fill: none;
+    stroke: var(--g2);
+    stroke-width: 1.5;
+    stroke-dasharray: 5 4;
+  }
+  #ip-review-detail :global(.cg polyline.path) {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.5;
+  }
+  #ip-review-detail :global(.cg circle.pt) {
+    fill: var(--accent);
+  }
+  #ip-review-detail :global(.cg circle.pt.hollow) {
+    fill: var(--surface);
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+  #ip-review-detail :global(.unit) {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--text-3);
+    margin-left: 5px;
+  }
+</style>
+
+<script type="application/json" id="ip-data" set:html={JSON.stringify(sheets ?? []).replace(/</g, "\\u003c")} />
+<script>
+  import { detailHtml } from "../../scripts/prelesson/detail";
+
+  const api = async (body: Record<string, unknown>) => {
+    const res = await fetch("/api/prelesson", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error((data as { error?: string }).error ?? "Request failed");
+    return data as Record<string, unknown>;
+  };
+
+  type Sheet = {
+    id: string;
+    studentName: string;
+    tail: string;
+    flightDate: string;
+    submittedAt: string | null;
+    reviewed: boolean;
+    soloStatus: string | null;
+    solo: { cert: string; certExp: string; signedAt: string | null; signedByName: string } | null;
+    instructorName: string;
+  };
+
+  let sheets: Sheet[] = [];
+  let allSheets: Sheet[] = [];
+  let filter = "all";
+  let reviewId = "";
+  let soloId = "";
+  let lastPrefill: { cert: string; certExp: string } | null = null;
+  const CAN_SIGN =
+    (document.querySelector(".ip") as HTMLElement).dataset.canSign === "true";
+
+  const $ = (id: string) => document.getElementById(id) as HTMLElement;
+
+  const fmtDate = (iso: string | null) =>
+    iso
+      ? new Date(iso).toLocaleString("en-US", {
+          month: "short",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+        })
+      : "—";
+
+  const statusPill = (s: Sheet): string => {
+    if (s.soloStatus === "requested") return '<span class="pill g1">Solo requested</span>';
+    if (s.soloStatus === "authorized")
+      return `<span class="pill g3">Signed ✓ ${s.solo?.signedByName ? "· " + esc(s.solo.signedByName) : ""}</span>`;
+    if (s.soloStatus === "declined") return '<span class="pill g1">Declined</span>';
+    if (s.reviewed) return '<span class="pill g3">Reviewed</span>';
+    return '<span class="pill g2">New</span>';
+  };
+
+  const esc = (v: string) =>
+    v.replace(/[&<>"']/g, (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c,
+    );
+
+  const renderStats = () => {
+    $("ip-st-open").textContent = String(allSheets.filter((s) => !s.reviewed).length);
+    $("ip-st-solo").textContent = String(allSheets.filter((s) => s.soloStatus === "requested").length);
+    $("ip-st-done").textContent = String(allSheets.filter((s) => s.reviewed).length);
+  };
+
+  const renderRows = () => {
+    const rows = $("ip-rows") as HTMLTableSectionElement;
+    rows.innerHTML = "";
+    $("ip-count").textContent = `${sheets.length} sheet${sheets.length === 1 ? "" : "s"}`;
+    if (sheets.length === 0) {
+      rows.innerHTML = `<tr><td colspan="6"><div class="empty">No sheets in this view yet.</div></td></tr>`;
+      return;
+    }
+    for (const s of sheets) {
+      const tr = document.createElement("tr");
+      const tdStudent = document.createElement("td");
+      tdStudent.innerHTML = `<b>${esc(s.studentName)}</b><br><span class="mono" style="font-size:12px;color:var(--text-3)">${esc(s.instructorName || "—")}</span>`;
+      const tdTail = document.createElement("td");
+      tdTail.className = "mono";
+      tdTail.textContent = s.tail;
+      const tdDate = document.createElement("td");
+      tdDate.textContent = s.flightDate;
+      const tdSub = document.createElement("td");
+      tdSub.textContent = fmtDate(s.submittedAt);
+      const tdStatus = document.createElement("td");
+      tdStatus.innerHTML = statusPill(s);
+      const tdAct = document.createElement("td");
+      tdAct.className = "rowend";
+      const btns = document.createElement("span");
+      btns.className = "rowbtns";
+      const reviewBtn = document.createElement("button");
+      reviewBtn.className = "btn sm";
+      reviewBtn.type = "button";
+      reviewBtn.textContent = "Review";
+      reviewBtn.dataset.id = s.id;
+      reviewBtn.dataset.act = "review";
+      btns.appendChild(reviewBtn);
+      if (s.soloStatus === "requested" && CAN_SIGN) {
+        const signBtn = document.createElement("button");
+        signBtn.className = "btn sm primary";
+        signBtn.type = "button";
+        signBtn.textContent = "Sign solo";
+        signBtn.dataset.id = s.id;
+        signBtn.dataset.act = "solo";
+        btns.appendChild(signBtn);
+      }
+      tdAct.appendChild(btns);
+      tr.append(tdStudent, tdTail, tdDate, tdSub, tdStatus, tdAct);
+      rows.appendChild(tr);
+    }
+  };
+
+  /* Boot from the server-rendered list — no client fetch on first paint */
+  try {
+    sheets = JSON.parse(
+      ($("ip-data") as HTMLScriptElement).textContent ?? "[]",
+    ) as Sheet[];
+  } catch {
+    sheets = [];
+  }
+  allSheets = sheets;
+
+  /* Filters mirror the server's listSheets semantics; everything stays
+     in memory, so tab switches are instant with no round trip. */
+  const applyFilter = () => {
+    sheets =
+      filter === "open"
+        ? allSheets.filter((s) => !s.reviewed)
+        : filter === "solo"
+          ? allSheets.filter((s) => s.soloStatus === "requested")
+          : filter === "done"
+            ? allSheets.filter((s) => s.reviewed)
+            : allSheets;
+    renderRows();
+  };
+  applyFilter();
+  renderStats();
+
+  /* Post-mutation refresh: one fetch instead of the old parallel pair */
+  let showAll = false;
+  const refresh = async () => {
+    const msg = $("ip-loadmsg") as HTMLParagraphElement;
+    msg.textContent = "";
+    try {
+      const d = (await api({ action: "list", filter: "all", all: showAll })) as {
+        sheets: Sheet[];
+      };
+      allSheets = d.sheets;
+      applyFilter();
+      renderStats();
+    } catch (e) {
+      msg.textContent = `Couldn't refresh sheets: ${(e as Error).message}`;
+    }
+  };
+
+  /* filter tabs */
+  ($("ip-tabs") as HTMLElement).addEventListener("click", (e) => {
+    const btn = (e.target as HTMLElement).closest("button[data-filter]") as HTMLButtonElement | null;
+    if (!btn) return;
+    filter = btn.dataset.filter!;
+    for (const b of ($("ip-tabs") as HTMLElement).querySelectorAll("button[data-filter]")) {
+      b.setAttribute("aria-current", String(b === btn));
+    }
+    applyFilter();
+  });
+
+  /* admin-only "Show all" toggle (button absent for plain instructors) */
+  const showAllBtn = document.getElementById("ip-showall") as HTMLButtonElement | null;
+  if (showAllBtn) {
+    showAllBtn.addEventListener("click", async () => {
+      showAll = !showAll;
+      showAllBtn.setAttribute("aria-pressed", String(showAll));
+      showAllBtn.textContent = showAll ? "Showing mine" : "Show all instructors";
+      await refresh();
+    });
+  }
+
+  /* ---- modals ---- */
+  const openModal = (id: string) => (($(`${id}`) as HTMLElement).hidden = false);
+  const closeModal = (id: string) => (($(`${id}`) as HTMLElement).hidden = true);
+  const sheetById = (id: string) => sheets.find((s) => s.id === id);
+
+  document.addEventListener("click", async (e) => {
+    const t = e.target as HTMLElement;
+    const btn = t.closest("button[data-act]") as HTMLButtonElement | null;
+    if (!btn) return;
+    const s = sheetById(btn.dataset.id!);
+    if (!s) return;
+    if (btn.dataset.act === "solo") {
+      soloId = s.id;
+      ($("ip-solo-save") as HTMLButtonElement).dataset.id = s.id;
+      ($("ip-solo-meta") as HTMLElement).innerHTML = `<b>${esc(s.studentName)}</b> · ${esc(s.tail)} · flight ${esc(s.flightDate)}`;
+      ($("ip-solo-err") as HTMLElement).textContent = "";
+      ($("ip-solo-attest") as HTMLInputElement).checked = false;
+      if (lastPrefill === null) {
+        api({ action: "last_solo" })
+          .then((d) => {
+            lastPrefill = ((d as { last: { cert: string; certExp: string } | null }).last) ?? { cert: "", certExp: "" };
+            ($("ip-solo-cert") as HTMLInputElement).value = lastPrefill.cert;
+            ($("ip-solo-exp") as HTMLInputElement).value = lastPrefill.certExp;
+          })
+          .catch(() => {
+            lastPrefill = { cert: "", certExp: "" };
+          });
+      } else {
+        ($("ip-solo-cert") as HTMLInputElement).value = lastPrefill.cert;
+        ($("ip-solo-exp") as HTMLInputElement).value = lastPrefill.certExp;
+      }
+      openModal("ip-solo-backdrop");
+    } else {
+      /* Fetch the full sheet BEFORE opening the modal so it appears
+         complete — no flash of an empty form while the detail loads. */
+      reviewId = s.id;
+      btn.disabled = true;
+      btn.textContent = "Loading…";
+      let sheet: Record<string, unknown> | null = null;
+      let loadErr = "";
+      try {
+        const d = await api({ action: "sheet", id: s.id });
+        sheet = ((d as { sheet?: Record<string, unknown> }).sheet) ?? null;
+      } catch (e) {
+        loadErr = (e as Error).message;
+      }
+      btn.disabled = false;
+      btn.textContent = "Review";
+      if (reviewId !== s.id) return; /* stale (closed/switched) */
+      ($("ip-review-save") as HTMLButtonElement).dataset.id = s.id;
+      ($("ip-review-meta") as HTMLElement).innerHTML = `<b>${esc(s.studentName)}</b> · ${esc(s.tail)} · flight ${esc(s.flightDate)} · submitted ${fmtDate(s.submittedAt)}`;
+      ($("ip-review-notes") as HTMLTextAreaElement).value = "";
+      ($("ip-review-err") as HTMLElement).textContent = "";
+      ($("ip-review-detail") as HTMLElement).innerHTML = sheet
+        ? detailHtml(sheet, { review: true })
+        : `<p class="muted">Could not load sheet detail: ${esc(loadErr)}</p>`;
+      openModal("ip-review-backdrop");
+    }
+  });
+
+  $("ip-review-x").addEventListener("click", () => closeModal("ip-review-backdrop"));
+  $("ip-review-close").addEventListener("click", () => closeModal("ip-review-backdrop"));
+  $("ip-solo-x").addEventListener("click", () => closeModal("ip-solo-backdrop"));
+  $("ip-solo-close").addEventListener("click", () => closeModal("ip-solo-backdrop"));
+  for (const id of ["ip-review-backdrop", "ip-solo-backdrop"]) {
+    $(id).addEventListener("click", (e) => {
+      if (e.target === $(id)) closeModal(id);
+    });
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    closeModal("ip-review-backdrop");
+    closeModal("ip-solo-backdrop");
+  });
+
+  $("ip-review-save").addEventListener("click", async () => {
+    ($("ip-review-err") as HTMLElement).textContent = "";
+    const id = ($("ip-review-save") as HTMLButtonElement).dataset.id || reviewId;
+    if (!id) {
+      ($("ip-review-err") as HTMLElement).textContent =
+        "Sheet reference lost — close this dialog and open it again.";
+      return;
+    }
+    try {
+      await api({
+        action: "review",
+        id,
+        notes: ($("ip-review-notes") as HTMLTextAreaElement).value,
+      });
+      closeModal("ip-review-backdrop");
+      await refresh();
+    } catch (e) {
+      ($("ip-review-err") as HTMLElement).textContent = (e as Error).message;
+    }
+  });
+
+  $("ip-solo-save").addEventListener("click", async () => {
+    ($("ip-solo-err") as HTMLElement).textContent = "";
+    const id = ($("ip-solo-save") as HTMLButtonElement).dataset.id || soloId;
+    if (!id) {
+      ($("ip-solo-err") as HTMLElement).textContent =
+        "Sheet reference lost — close this dialog and open it again.";
+      return;
+    }
+    const cert = ($("ip-solo-cert") as HTMLInputElement).value.trim();
+    const exp = ($("ip-solo-exp") as HTMLInputElement).value.trim();
+    const attest = ($("ip-solo-attest") as HTMLInputElement).checked;
+    if (!/^\d{6,9}$/.test(cert)) {
+      ($("ip-solo-err") as HTMLElement).textContent = "Certificate number must be 6-9 digits.";
+      return;
+    }
+    if (!/^(0[1-9]|1[0-2])\/(\d{4})$/.test(exp)) {
+      ($("ip-solo-err") as HTMLElement).textContent = "Expiry must be MM/YYYY.";
+      return;
+    }
+    if (!attest) {
+      ($("ip-solo-err") as HTMLElement).textContent = "Tick the attestation to sign.";
+      return;
+    }
+    try {
+      await api({ action: "solo_sign", id, cert, certExp: exp, attest: true });
+      lastPrefill = { cert, certExp: exp };
+      closeModal("ip-solo-backdrop");
+      await refresh();
+    } catch (e) {
+      ($("ip-solo-err") as HTMLElement).textContent = (e as Error).message;
+    }
+  });
+</script>

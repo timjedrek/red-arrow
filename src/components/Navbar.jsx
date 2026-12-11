@@ -84,7 +84,7 @@ const Navbar = ({ pathname }) => {
                       Fly with Us
                     </a>
                   </div>
-                  <a href="/enrollment" target="_blank" className="btn-red">
+                  <a href="/enrollment" target="_blank" rel="noopener noreferrer" className="btn-red">
                     Enroll Now
                   </a>
                 </div>
@@ -155,7 +155,7 @@ const Navbar = ({ pathname }) => {
           </a>
           <a
             href="/enrollment"
-            target="_blank"
+            target="_blank" rel="noopener noreferrer"
             className="btn-red place-self-center mt-5"
           >
             Enroll Now

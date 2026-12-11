@@ -10,7 +10,6 @@ import gilbertoRodriguezImg from "../assets/team/gilberto-rodriguez.webp";
 import shaneLipsonImg from "../assets/team/shane-lipson.webp";
 import davidHarrisImg from "../assets/team/david-harris.webp";
 import jacobCanadaImg from "../assets/team/jacob-canada.webp";
-import eduardoLujanImg from "../assets/team/eduardo-lujan.webp";
 import dianaMartinezHernandezImg from "../assets/team/diana-martinez-hernandez.webp";
 
 export const leadershipTeam = [
@@ -186,22 +185,6 @@ export const flightTeam = [
     ],
     image: jacobCanadaImg,
     alt: "CFI Jacob Canada at Red Arrow Flight Academy",
-    email: "",
-    phone: "",
-  },
-  {
-    name: "Eduardo Lujan",
-    title: "Flight Instructor",
-    subtitle: "Certificates & Ratings: Commercial ASEL, CFI, CFII, and MEI",
-    bio: [
-      "Eduardo is a flight instructor whose journey to the skies is anything but ordinary. After graduating from the El Paso Police Academy in 2012, Eduardo spent the next 12 years serving his community as a dedicated police officer. During that time, he developed an unwavering commitment to safety, attention to detail, and a deep respect for structure and discipline—values that now shape his approach to aviation and flight instruction.",
-      "Though law enforcement was a meaningful career, Eduardo always felt a pull toward the skies. That passion eventually became a calling, leading him to transition full-time into aviation. Today, he brings that same drive and focus into the cockpit, helping students not just learn how to fly, but how to fly well—with confidence, precision, and a mindset grounded in safety.",
-      "Born in California and raised in El Paso, Texas, Eduardo connects easily with students from all backgrounds. He’s known for his calm, encouraging teaching style and his ability to tailor lessons to each student's unique learning pace and goals.",
-      "When he’s not flying or teaching, Eduardo enjoys spending quality time with his wife, their daughter, and their two dogs—usually outdoors or finding new ways to enjoy the Texas sunshine.",
-      "Whether you're just starting your aviation journey or looking to take your skills to the next level, Eduardo is the kind of instructor who will be with you every step of the way.",
-    ],
-    image: eduardoLujanImg,
-    alt: "CFI Eduardo Lujan at Red Arrow Flight Academy",
     email: "",
     phone: "",
   },

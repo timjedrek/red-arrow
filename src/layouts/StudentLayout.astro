@@ -1,14 +1,64 @@
 ---
 import BaseHead from "../components/BaseHead.astro";
-import Banner from "../components/Banner.astro";
-import FooterHome from "../components/FooterHome.astro";
-import "@fontsource-variable/urbanist";
-import StudentNavbar from "../components/StudentNavbar.jsx";
+import PortalBar from "../components/instructor/PortalBar.astro";
+import { verifySession } from "../lib/api-auth";
+import { app } from "../firebase/server";
+import { getFirestore } from "firebase-admin/firestore";
+import "../styles/portal.css";
 
-const { pageTitle, pageDescription, pageImage, pageKeywords } = Astro.props;
+const {
+  pageTitle = "",
+  pageDescription = "",
+  pageImage = "",
+  pageKeywords = "",
+} = Astro.props as {
+  pageTitle?: string;
+  pageDescription?: string;
+  pageImage?: string;
+  pageKeywords?: string;
+};
+
+/* Uniform SSR header state — pages verify too; this is cheap (cookie
+   verify + one user doc) and keeps the bar identical everywhere.
+   Nav links always derive from role so every page shows the same set. */
+const claims = await verifySession(Astro.request);
+
+let name = "";
+let role: "admin" | "instructor" | "student" | "" = "";
+let navLinks: { label: string; href: string }[] = [];
+
+if (claims) {
+  const isAdmin = claims.admin === true;
+  name = (claims.name as string) ?? (claims.email as string) ?? "Account";
+  const snap = await getFirestore(app).doc(`users/${claims.uid}`).get();
+  const isStudent = snap.exists && snap.data()!["student"] === true;
+  role = isAdmin
+    ? "admin"
+    : claims.instructor === true
+      ? "instructor"
+      : isStudent
+        ? "student"
+        : "";
+  if (isAdmin) {
+    navLinks = [
+      { label: "Dashboard", href: "/dashboard" },
+      { label: "Students", href: "/students" },
+      { label: "Pending Students", href: "/pending-students" },
+      { label: "Pre-Lesson", href: "/prelesson" },
+      { label: "Instructor", href: "/instructor" },
+      { label: "Admin", href: "/admin" },
+    ];
+  } else if (role === "instructor") {
+    navLinks = [{ label: "Instructor portal", href: "/instructor" }];
+  } else {
+    navLinks = isStudent ? [{ label: "Pre-Lesson", href: "/prelesson" }] : [];
+  }
+}
+
+const sub = role === "admin" ? "Admin portal" : role === "instructor" ? "Instructor portal" : role === "student" ? "Student portal" : "Flight Academy";
 ---
 
-<html lang="en" class="scroll-smooth">
+<html lang="en">
   <head>
     <BaseHead
       title={pageTitle}
@@ -16,13 +66,17 @@ const { pageTitle, pageDescription, pageImage, pageKeywords } = Astro.props;
       image={pageImage}
       keywords={pageKeywords}
     />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&display=swap"
+      rel="stylesheet"
+    />
   </head>
-  <body class="relative font-serif">
-    <Banner />
-    <StudentNavbar client:load />
+  <body class="portal">
+    <PortalBar name={name} role={role} sub={sub} links={navLinks} />
     <main>
       <slot />
     </main>
-    <FooterHome />
   </body>
 </html>

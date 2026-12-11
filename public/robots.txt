@@ -3,7 +3,7 @@ Disallow: /dashboard/
 Disallow: /rejected-students/
 Disallow: /pending-students/
 Disallow: /students/
-Disallow: /epoa/
+Disallow: /instructor/
 Allow: /
 
 Sitemap: https://www.flyredarrow.com/sitemap-index.xml

@@ -1,354 +1,3 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#AE2126">
-<title>Red Arrow ePOA</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
-<style>
-:root{color-scheme:light dark; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px)}
-img{max-width:100%}
-[hidden]{display:none!important}
-
-:root{
-  --bg:#F4F2ED; --surface:#FFFFFF; --surface-2:#EBE7DF; --surface-3:#E1DCD2;
-  --text:#15191C; --text-2:#48525A; --text-3:#7A848C;
-  --line:#D8D2C7; --line-2:#BFB7A9;
-  --accent:#AE2126; --accent-2:#8E1A1F; --accent-soft:#F7E6E4;
-  --g3:#2C7355; --g3-soft:#E3EFE9;
-  --g2:#9A6A0C; --g2-soft:#F7EDD8;
-  --g1:#AE2126; --g1-soft:#F8E4E3;
-  --focus:#1D5E8C;
-  --shadow:0 1px 2px rgba(20,25,28,.06), 0 8px 24px -12px rgba(20,25,28,.14);
-  --mono:"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --sans:"IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --disp:"Archivo", "IBM Plex Sans", sans-serif;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#101315; --surface:#181C1F; --surface-2:#22272B; --surface-3:#2C3237;
-    --text:#E9E5DD; --text-2:#AFB7BD; --text-3:#818B92;
-    --line:#2E353A; --line-2:#414A51;
-    --accent:#E8565B; --accent-2:#F07A7E; --accent-soft:#3A1E20;
-    --g3:#6BC49B; --g3-soft:#1D3229;
-    --g2:#DDA93F; --g2-soft:#332A15;
-    --g1:#E8565B; --g1-soft:#3A1E20;
-    --focus:#69AEDC;
-    --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.6);
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#101315; --surface:#181C1F; --surface-2:#22272B; --surface-3:#2C3237;
-  --text:#E9E5DD; --text-2:#AFB7BD; --text-3:#818B92;
-  --line:#2E353A; --line-2:#414A51;
-  --accent:#E8565B; --accent-2:#F07A7E; --accent-soft:#3A1E20;
-  --g3:#6BC49B; --g3-soft:#1D3229;
-  --g2:#DDA93F; --g2-soft:#332A15;
-  --g1:#E8565B; --g1-soft:#3A1E20;
-  --focus:#69AEDC;
-  --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.6);
-}
-*{box-sizing:border-box}
-html,body{height:100%}
-body{
-  margin:0; background:var(--bg); color:var(--text);
-  font-family:var(--sans); font-size:15px; line-height:1.5;
-  -webkit-text-size-adjust:100%;
-}
-button,input,select,textarea{font:inherit; color:inherit}
-:focus-visible{outline:2px solid var(--focus); outline-offset:2px}
-h1,h2,h3,h4{font-family:var(--disp); font-weight:700; margin:0; text-wrap:balance; letter-spacing:-.01em}
-p{margin:0}
-.app{display:flex; flex-direction:column; min-height:100%}
-
-/* ---------- top bar ---------- */
-.bar{
-  position:sticky; top:env(safe-area-inset-top,0px); z-index:40;
-  background:var(--surface); border-bottom:1px solid var(--line);
-  padding:10px 16px; display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center;
-}
-.mark{display:flex; align-items:center; gap:9px; margin-right:auto; min-width:0}
-.mark svg{flex:none}
-.mark b{font-family:var(--disp); font-weight:800; font-size:14px; letter-spacing:.06em; text-transform:uppercase; white-space:nowrap}
-.mark span{font-size:11.5px; color:var(--text-3); letter-spacing:.04em; text-transform:uppercase; display:block; margin-top:-2px}
-.clock{font-family:var(--mono); font-variant-numeric:tabular-nums; font-size:19px; font-weight:500; letter-spacing:-.02em}
-.clock small{display:block; font-family:var(--sans); font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--text-3); font-weight:600}
-.recpill{
-  display:inline-flex; align-items:center; gap:7px; padding:5px 11px 5px 9px;
-  border-radius:999px; font-size:12px; font-weight:600; letter-spacing:.04em; text-transform:uppercase;
-  background:var(--surface-2); color:var(--text-2); border:1px solid var(--line);
-}
-.recpill.on{background:var(--accent-soft); color:var(--accent); border-color:var(--accent)}
-.recpill.hold{background:var(--g2-soft); color:var(--g2); border-color:var(--g2)}
-.dot{width:8px; height:8px; border-radius:50%; background:currentColor; flex:none}
-.recpill.on .dot{animation:blink 1.6s ease-in-out infinite}
-@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
-@media (prefers-reduced-motion:reduce){.recpill.on .dot{animation:none}}
-
-/* ---------- buttons ---------- */
-.btn{
-  border:1px solid var(--line-2); background:var(--surface); color:var(--text);
-  border-radius:8px; padding:8px 14px; font-size:14px; font-weight:600; cursor:pointer;
-  display:inline-flex; align-items:center; gap:7px; white-space:nowrap;
-}
-.btn:hover{border-color:var(--text-3)}
-.btn.primary{background:var(--text); color:var(--bg); border-color:var(--text)}
-.btn.primary:hover{opacity:.88}
-.btn.rec{background:var(--accent); color:#fff; border-color:var(--accent)}
-:root[data-theme="dark"] .btn.rec, :root:not([data-theme="light"]) .btn.rec{color:#1A0A0B}
-@media (prefers-color-scheme: light){:root:not([data-theme="dark"]) .btn.rec{color:#fff}}
-.btn.ghost{background:transparent; border-color:transparent; color:var(--text-2)}
-.btn.ghost:hover{background:var(--surface-2); border-color:transparent}
-.btn.sm{padding:5px 10px; font-size:13px}
-.btn[disabled]{opacity:.42; cursor:not-allowed}
-
-/* ---------- layout ---------- */
-.wrap{width:100%; max-width:1180px; margin:0 auto; padding:0 16px; padding-block:22px}
-.wrap.narrow{max-width:760px}
-.shell{display:grid; grid-template-columns:238px minmax(0,1fr); gap:26px; align-items:start}
-@media (max-width:860px){ .shell{grid-template-columns:1fr; gap:14px} }
-
-/* ---------- section nav ---------- */
-.nav{position:sticky; top:calc(env(safe-area-inset-top,0px) + 74px)}
-.nav ol{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px}
-.nav button{
-  width:100%; text-align:left; background:none; border:0; cursor:pointer;
-  padding:8px 10px; border-radius:7px; display:flex; gap:9px; align-items:baseline;
-  color:var(--text-2); font-size:13.5px; line-height:1.35;
-}
-.nav button:hover{background:var(--surface-2)}
-.nav button[aria-current="true"]{background:var(--surface); color:var(--text); font-weight:600; box-shadow:inset 2px 0 0 var(--accent)}
-.nav .n{font-family:var(--mono); font-size:11px; color:var(--text-3); flex:none; width:16px}
-.nav .st{margin-left:auto; font-size:11px; font-family:var(--mono); color:var(--text-3)}
-.nav button.done .st{color:var(--g3)}
-@media (max-width:860px){
-  .nav{position:static; overflow-x:auto; -webkit-overflow-scrolling:touch; border-bottom:1px solid var(--line); padding-bottom:6px}
-  .nav ol{flex-direction:row; gap:6px}
-  .nav button{white-space:nowrap; width:auto; border:1px solid var(--line); background:var(--surface)}
-  .nav button[aria-current="true"]{box-shadow:none; border-color:var(--accent)}
-  .nav .st{margin-left:6px}
-}
-
-/* ---------- cards ---------- */
-.card{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:16px 18px; box-shadow:var(--shadow)}
-.stack{display:flex; flex-direction:column; gap:12px}
-.eyebrow{font-size:10.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--text-3)}
-.sechead{margin-bottom:14px}
-.sechead h2{font-size:24px; margin-top:3px}
-.sechead p{color:var(--text-2); font-size:14px; margin-top:6px; max-width:64ch}
-
-.item{background:var(--surface); border:1px solid var(--line); border-radius:11px; padding:14px 16px}
-.item.graded{border-left:3px solid var(--line-2)}
-.item.g3{border-left-color:var(--g3)} .item.g2{border-left-color:var(--g2)} .item.g1{border-left-color:var(--g1)}
-.item h3{font-size:15.5px; font-family:var(--sans); font-weight:600; letter-spacing:0}
-.item .det{color:var(--text-2); font-size:13.5px; margin-top:5px}
-.item ul{margin:7px 0 0; padding-left:18px; color:var(--text-2); font-size:13.5px}
-.item ul li{margin:2px 0}
-.std{display:inline-block; font-family:var(--mono); font-size:12px; background:var(--surface-2); border:1px solid var(--line); border-radius:6px; padding:2px 7px; margin-top:8px; color:var(--text-2)}
-
-.qbank{margin-top:10px; border-top:1px dashed var(--line); padding-top:10px}
-.qbank .qhead{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px}
-.qbank .qhead .eyebrow{letter-spacing:.1em}
-.pickcount{font-family:var(--mono); font-size:11.5px; padding:1px 7px; border-radius:5px; background:var(--surface-2); border:1px solid var(--line); color:var(--text-2)}
-.pickcount.ok{background:var(--g3-soft); border-color:var(--g3); color:var(--g3)}
-.qlist{display:flex; flex-direction:column; gap:1px}
-label.q{display:flex; gap:9px; align-items:flex-start; font-size:13.5px; color:var(--text-2); padding:4px 6px; border-radius:6px; cursor:pointer}
-label.q:hover{background:var(--surface-2)}
-label.q input{margin:3px 0 0}
-label.q.on{color:var(--text)}
-
-label.chk{display:flex; gap:10px; align-items:flex-start; padding:7px 8px; border-radius:8px; cursor:pointer}
-label.chk:hover{background:var(--surface-2)}
-label.chk input{margin:4px 0 0; flex:none}
-label.chk .lb{font-size:14px}
-label.chk .sub{font-size:13px; color:var(--text-2); display:block; margin-top:2px}
-label.chk.on .lb{color:var(--text-3); text-decoration:line-through; text-decoration-thickness:1px}
-
-.grades{display:flex; gap:6px; margin-top:11px; flex-wrap:wrap; align-items:center}
-.gbtn{
-  border:1px solid var(--line-2); background:var(--surface); border-radius:8px; cursor:pointer;
-  padding:6px 11px; font-size:13px; font-weight:600; display:inline-flex; gap:7px; align-items:baseline;
-}
-.gbtn b{font-family:var(--mono); font-size:14px}
-.gbtn:hover{border-color:var(--text-3)}
-.gbtn[aria-pressed="true"][data-g="3"]{background:var(--g3-soft); border-color:var(--g3); color:var(--g3)}
-.gbtn[aria-pressed="true"][data-g="2"]{background:var(--g2-soft); border-color:var(--g2); color:var(--g2)}
-.gbtn[aria-pressed="true"][data-g="1"]{background:var(--g1-soft); border-color:var(--g1); color:var(--g1)}
-textarea.note{
-  width:100%; margin-top:10px; min-height:44px; resize:vertical;
-  background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:13.5px;
-}
-textarea.note:focus{background:var(--surface)}
-input.f, select.f, textarea.f{
-  width:100%; background:var(--bg); border:1px solid var(--line-2); border-radius:8px; padding:9px 11px; font-size:14px;
-}
-input.f:focus,select.f:focus,textarea.f:focus{background:var(--surface)}
-.field{display:flex; flex-direction:column; gap:5px}
-.field label{font-size:12px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--text-3)}
-.grid2{display:grid; grid-template-columns:1fr 1fr; gap:12px}
-@media (max-width:620px){.grid2{grid-template-columns:1fr}}
-
-.note-read{background:var(--surface-2); border-radius:8px; padding:10px 12px; font-size:13.5px; color:var(--text-2); border:1px solid var(--line)}
-.scenario{background:var(--surface-2); border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:10px; padding:14px 16px}
-.scenario p{font-size:14.5px; line-height:1.6}
-.scenario p+p{margin-top:9px}
-
-/* ---------- phase picker ---------- */
-.phases{display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:12px}
-.pcard{text-align:left; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:15px; cursor:pointer; display:flex; flex-direction:column; gap:4px}
-.pcard:hover{border-color:var(--text-3)}
-.pcard[aria-pressed="true"]{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent)}
-.pcard .code{font-family:var(--mono); font-size:11.5px; color:var(--accent); font-weight:600; letter-spacing:.04em}
-.pcard h3{font-size:17px; font-family:var(--disp)}
-.pcard .meta{font-size:12.5px; color:var(--text-3); margin-top:4px}
-
-/* ---------- misc ---------- */
-.banner{border-radius:10px; padding:11px 14px; font-size:13.5px; display:flex; gap:10px; align-items:flex-start}
-.banner.warn{background:var(--g2-soft); border:1px solid var(--g2); color:var(--g2)}
-.banner.bad{background:var(--g1-soft); border:1px solid var(--g1); color:var(--g1)}
-.banner.info{background:var(--surface-2); border:1px solid var(--line); color:var(--text-2)}
-.row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
-.spacer{flex:1}
-.hr{height:1px; background:var(--line); border:0; margin:18px 0}
-table.t{width:100%; border-collapse:collapse; font-size:13.5px}
-table.t th{text-align:left; font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--text-3); padding:0 10px 7px 0; font-weight:700}
-table.t td{padding:8px 10px 8px 0; border-top:1px solid var(--line); vertical-align:top}
-table.t tr td:last-child, table.t tr th:last-child{padding-right:0}
-.tw{overflow-x:auto}
-.chip{display:inline-flex; align-items:center; gap:5px; font-family:var(--mono); font-size:11.5px; font-weight:600; padding:2px 8px; border-radius:6px; border:1px solid var(--line); background:var(--surface-2); color:var(--text-2)}
-.chip.g3{background:var(--g3-soft); border-color:var(--g3); color:var(--g3)}
-.chip.g2{background:var(--g2-soft); border-color:var(--g2); color:var(--g2)}
-.chip.g1{background:var(--g1-soft); border-color:var(--g1); color:var(--g1)}
-.foot{position:sticky; bottom:0; z-index:30; background:var(--surface); border-top:1px solid var(--line); padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px)); display:flex; gap:10px; align-items:center}
-.prog{flex:1; min-width:80px; height:5px; background:var(--surface-3); border-radius:99px; overflow:hidden}
-.prog i{display:block; height:100%; background:var(--accent); border-radius:99px; transition:width .3s ease}
-@media (prefers-reduced-motion:reduce){.prog i{transition:none}}
-.mini{font-size:12px; color:var(--text-3); font-family:var(--mono)}
-.sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
-.aud{display:flex; flex-direction:column; gap:8px}
-.aud .seg{display:flex; gap:10px; align-items:center; font-size:13px; flex-wrap:wrap}
-.aud audio{height:34px; max-width:100%}
-/* ---------- ACS element grading ---------- */
-.item.acst{padding:14px 14px 12px}
-.acsh{display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin-bottom:4px}
-.acsh h3{font-size:15.5px}
-details.grp{border-top:1px solid var(--line); margin-top:8px}
-details.grp>summary{cursor:pointer; list-style:none; display:flex; align-items:center; gap:9px; padding:8px 2px 8px 0; font-size:12.5px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--text-2)}
-details.grp>summary::-webkit-details-marker{display:none}
-details.grp>summary::before{content:"▸"; font-size:10px; color:var(--text-3); transition:transform .15s ease}
-details.grp[open]>summary::before{transform:rotate(90deg)}
-@media (prefers-reduced-motion:reduce){details.grp>summary::before{transition:none}}
-details.grp>summary:hover{color:var(--text)}
-.cnt{font-family:var(--mono); font-size:11.5px; font-weight:500; padding:1px 6px; border-radius:5px; background:var(--surface-2); border:1px solid var(--line); color:var(--text-3); letter-spacing:0}
-.cnt.ok{background:var(--g3-soft); border-color:var(--g3); color:var(--g3)}
-.els{display:flex; flex-direction:column; gap:2px; padding:2px 0 8px}
-.el{border-radius:8px; padding:7px 8px 7px 9px; border-left:2px solid transparent; background:var(--bg)}
-.el:hover{background:var(--surface-2)}
-.el.g3{border-left-color:var(--g3)} .el.g2{border-left-color:var(--g2)} .el.g1{border-left-color:var(--g1)}
-.el.ktel{background:var(--g2-soft); box-shadow:inset 0 0 0 1px var(--g2)}
-.elb{display:flex; gap:9px; align-items:flex-start}
-.elc{font-family:var(--mono); font-size:11.5px; font-weight:600; color:var(--text-3); flex:none; min-width:30px; padding-top:1px}
-.el.g3 .elc{color:var(--g3)} .el.g2 .elc{color:var(--g2)} .el.g1 .elc{color:var(--g1)}
-.elt{font-size:13.5px; line-height:1.45; min-width:0}
-.elt ul.subs{margin:5px 0 0; padding-left:16px; color:var(--text-2); font-size:13px}
-.elt ul.subs li{margin:1px 0}
-.elt ul.subs b{font-family:var(--mono); font-size:11.5px}
-.elkt{font-family:var(--mono); font-size:11px; color:var(--g2); font-weight:600; margin-top:4px; text-transform:uppercase; letter-spacing:.04em}
-.elg{display:flex; gap:5px; align-items:center; margin:7px 0 0 39px; flex-wrap:wrap}
-.gb{font-family:var(--mono); font-size:12.5px; font-weight:600; width:30px; height:26px; border-radius:6px;
-  border:1px solid var(--line-2); background:var(--surface); color:var(--text-2); cursor:pointer}
-.gb:hover{border-color:var(--text-3); color:var(--text)}
-.gb[data-g="3"][aria-pressed="true"]{background:var(--g3); border-color:var(--g3); color:var(--bg)}
-.gb[data-g="2"][aria-pressed="true"]{background:var(--g2); border-color:var(--g2); color:var(--bg)}
-.gb[data-g="1"][aria-pressed="true"]{background:var(--g1); border-color:var(--g1); color:var(--bg)}
-.elg .nb{font-size:12px; padding:3px 8px}
-textarea.elnote{margin:7px 0 2px 39px; width:calc(100% - 39px)}
-/* ---------- statistics ---------- */
-.tiles{display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px}
-.tile{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px 16px; box-shadow:var(--shadow)}
-.tile .big{font-size:30px; margin:4px 0 2px}
-.gstack{display:flex; flex-direction:column; gap:9px}
-.grow{display:grid; grid-template-columns:110px 1fr 120px; gap:11px; align-items:center}
-.drow{display:grid; grid-template-columns:minmax(0,1fr) 140px 120px; gap:11px; align-items:center}
-.dlab{font-size:13.5px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-.sbar{display:block; height:9px; background:var(--surface-3); border-radius:99px; overflow:hidden}
-.sbar i{display:block; height:100%; border-radius:99px; background:var(--text-3)}
-.sbar i.good{background:var(--g3)} .sbar i.warn{background:var(--g2)} .sbar i.bad{background:var(--g1)}
-@media (max-width:620px){
-  .grow{grid-template-columns:100px 1fr; }
-  .grow .mini{grid-column:2}
-  .drow{grid-template-columns:1fr}
-  .dlab{white-space:normal}
-}
-.crow{display:flex; gap:11px; align-items:flex-start; padding:10px 0; border-top:1px solid var(--line)}
-.crow:first-of-type{border-top:0}
-.crow .ic{width:22px; height:22px; border-radius:50%; flex:none; display:grid; place-items:center; font-size:12px; font-weight:700; font-family:var(--mono);
-  background:var(--surface-3); color:var(--text-3); margin-top:1px}
-.crow.ok .ic{background:var(--g3-soft); color:var(--g3); box-shadow:inset 0 0 0 1px var(--g3)}
-.crow.bad .ic{background:var(--g1-soft); color:var(--g1); box-shadow:inset 0 0 0 1px var(--g1)}
-.crow.warn .ic{background:var(--g2-soft); color:var(--g2); box-shadow:inset 0 0 0 1px var(--g2)}
-.crow .bd{min-width:0; flex:1}
-.crow b{font-size:14px; font-weight:600}
-.crow p{font-size:13px; color:var(--text-2); margin-top:3px}
-.crow ol{font-size:13px; color:var(--text-2); margin:7px 0 0; padding-left:20px}
-.crow ol li{margin:3px 0}
-.meter{height:9px; border-radius:99px; background:var(--surface-3); overflow:hidden; margin-top:9px; max-width:280px}
-.meter i{display:block; height:100%; width:0%; background:var(--g3); border-radius:99px}
-details.help{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:0 16px; box-shadow:var(--shadow)}
-details.help>summary{cursor:pointer; padding:14px 0; font-weight:600; font-size:14.5px; list-style:none; display:flex; align-items:center; gap:8px}
-details.help>summary::-webkit-details-marker{display:none}
-details.help>summary::before{content:"+"; font-family:var(--mono); color:var(--accent); font-weight:700}
-details.help[open]>summary::before{content:"\2212"}
-details.help .hb{padding:0 0 16px; border-top:1px solid var(--line); padding-top:13px}
-details.help h4{font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--text-3); margin:14px 0 6px; font-family:var(--sans)}
-details.help h4:first-child{margin-top:0}
-details.help p, details.help li{font-size:13.5px; color:var(--text-2)}
-details.help ol, details.help ul{margin:0; padding-left:20px}
-details.help li{margin:3px 0}
-.item.ktflag{box-shadow:inset 0 0 0 1.5px var(--g2), var(--shadow)}
-.ktbar{display:flex; gap:9px; align-items:center; flex-wrap:wrap; background:var(--g2-soft); border:1px solid var(--g2);
-  color:var(--g2); border-radius:8px; padding:7px 10px; margin:-2px 0 11px; font-size:12.5px; font-weight:600}
-.ktcodes{display:flex; flex-direction:column; gap:1px; margin-top:9px; border-top:1px dashed var(--line); padding-top:9px}
-label.kc{display:flex; gap:9px; align-items:flex-start; font-size:13.5px; padding:4px 6px; border-radius:6px; cursor:pointer; color:var(--text-2)}
-label.kc:hover{background:var(--surface-2)}
-label.kc.on{color:var(--text)}
-label.kc input{margin:3px 0 0}
-label.kc code{font-family:var(--mono); font-size:12px; background:var(--surface-2); border:1px solid var(--line); border-radius:5px; padding:1px 5px}
-.ktgroup{background:var(--surface-2); border:1px solid var(--line); border-radius:9px; padding:10px 12px}
-.ktdot{display:inline-grid; place-items:center; min-width:17px; height:17px; padding:0 4px; border-radius:99px;
-  background:var(--g2); color:var(--bg); font-size:10.5px; font-weight:700; font-family:var(--sans)}
-.qr{display:flex; gap:15px; align-items:center; margin:10px 0 0 30px; border-top:1px dashed var(--line); padding-top:12px; flex-wrap:wrap}
-.qrbox{width:126px; height:126px; border:1px dashed var(--line-2); border-radius:10px; display:grid; place-items:center; background:var(--surface-2); flex:none; padding:7px}
-.qrbox img{width:100%; height:100%; object-fit:contain; display:block}
-.qrbox .ph{display:none; font-size:11px; text-align:center; color:var(--text-3); line-height:1.4; padding:4px}
-.qrbox.empty img{display:none}
-.qrbox.empty .ph{display:block}
-.qr .cap{max-width:42ch}
-.qr .cap p{font-size:13.5px; color:var(--text-2); margin-top:5px}
-.kt{display:flex; flex-direction:column; gap:8px}
-.ktrow{display:grid; grid-template-columns:120px 1fr auto; gap:8px; align-items:center}
-@media (max-width:620px){.ktrow{grid-template-columns:1fr}}
-.modal{position:fixed; inset:0; background:rgba(10,12,14,.55); display:flex; align-items:center; justify-content:center; padding:16px; z-index:90}
-.modal .box{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:20px; max-width:440px; width:100%; box-shadow:var(--shadow)}
-.modal h3{font-size:19px; margin-bottom:8px}
-.modal p{font-size:14px; color:var(--text-2); margin-bottom:14px}
-.big{font-family:var(--mono); font-size:34px; font-variant-numeric:tabular-nums; font-weight:600; letter-spacing:-.02em}
-
-</style>
-</head>
-<body>
-<div class="app">
-  <header class="bar" id="bar"></header>
-  <main id="main" style="flex:1"></main>
-  <footer class="foot" id="foot" hidden></footer>
-</div>
-<div id="modal"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script>
 /* =====================================================================
    Red Arrow ePOA — standalone plumbing
    Records go to a Google Sheet and ground audio to a Google Drive folder,
@@ -356,47 +5,49 @@ label.kc code{font-family:var(--mono); font-size:12px; background:var(--surface-
 
    >>> EDIT THIS ONE LINE after you deploy the Apps Script (see SETUP.md).
    ===================================================================== */
+/* Same-origin port: the Firebase SSR function serves /api/epoa/* with the
+   __session cookie; no Apps Script, no PIN. Api.url()/pin() stay truthy so
+   legacy gates (refreshList etc.) behave unchanged. */
 window.EPOA_CONFIG = {
-  api: 'https://script.google.com/macros/s/AKfycbx8xP_e6M74O8E3_dKQuaCvpqkZ-YSnNl6up40ewwRvPH6N86DJ-fFBtGpmKBrEwTTv9A/exec',
+  api: '/api/epoa',
   school: 'Red Arrow Flight Academy'
 };
 
 const Api = {
   ok: false,
   err: '',
-  url(){
-    try { return (localStorage.getItem('epoa.api') || window.EPOA_CONFIG.api || '').trim(); }
-    catch(e){ return (window.EPOA_CONFIG.api||'').trim(); }
-  },
-  setUrl(u){ try { localStorage.setItem('epoa.api', (u||'').trim()); } catch(e){} },
-  pin(){ try { return localStorage.getItem('epoa.pin') || ''; } catch(e){ return ''; } },
-  setPin(p){ try { localStorage.setItem('epoa.pin', (p||'').trim()); } catch(e){} },
+  url(){ return '/api/epoa'; },
+  setUrl(){ /* no-op */ },
+  pin(){ return 'x'; },
+  setPin(){ /* no-op */ },
 
-  /* Apps Script has no CORS preflight support, so the body is sent as
-     text/plain — that keeps the request "simple" and no preflight is made.
-     The 302 to googleusercontent.com is followed by fetch and that response
-     does carry Access-Control-Allow-Origin. */
   async call(action, payload){
-    const url = Api.url();
-    if (!url) throw {code:'no_api'};
-    const body = JSON.stringify(Object.assign({action:action, pin:Api.pin()}, payload||{}));
     let r;
     try {
-      r = await fetch(url, {
-        method:'POST', redirect:'follow', cache:'no-store',
-        headers:{'Content-Type':'text/plain;charset=utf-8'},
-        body: body
-      });
+      if (action === 'save') {
+        const s = payload && payload.session ? payload.session : {};
+        r = await fetch('/api/epoa/session', {
+          method: 'POST', credentials: 'include', cache: 'no-store',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: s.id, data: s })
+        });
+      } else if (action === 'list') {
+        r = await fetch('/api/epoa/list', { credentials: 'include', cache: 'no-store' });
+      } else if (action === 'ping') {
+        r = await fetch('/api/epoa/whoami', { credentials: 'include', cache: 'no-store' });
+      } else {
+        /* legacy actions without a v2 equivalent are treated as no-ops */
+        return { ok: true };
+      }
     } catch(e){ Api.err = 'No network answer from the records service.'; throw {code:'offline'}; }
-    const txt = await r.text();
     let j = null;
-    try { j = JSON.parse(txt); } catch(e){
-      Api.err = 'The records service answered with something unexpected. Check that the web app is deployed with access set to "Anyone".';
+    try { j = await r.json(); } catch(e){
+      Api.err = 'The records service answered with something unexpected.';
       throw {code:'bad_response'};
     }
-    if (!j.ok){
-      Api.err = j.message || ('Records service error: '+(j.error||'unknown'));
-      throw {code:j.error||'error'};
+    if (!r.ok){
+      Api.err = j.error || 'Records service error: unknown';
+      throw {code: j.error || 'error'};
     }
     Api.err = '';
     return j;
@@ -422,8 +73,7 @@ function saveBlob(blob, filename){
   } catch(e){}
 }
 
-</script>
-<script>
+
 
 /* =====================================================================
    PLAN OF ACTION CONTENT — Private Pilot, Part 141, Red Arrow Flight Academy
@@ -954,8 +604,7 @@ POAS.forEach(p => p.sections.forEach(s => {
   });
 }));
 
-</script>
-<script>
+
 
 (function(){
 'use strict';
@@ -972,7 +621,6 @@ const dur = ms => { const m=Math.round(ms/60000); return m<60 ? m+' min' : Math.
 const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const today = () => { const d=new Date(); return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()); };
 const GL = {3:'Pass', 2:'Minor', 1:'Retest'};
-const MARK = '<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M2 13.5 19 3.2l-3.6 9.1 4.4 1.1-15.2 6 3.1-5.3z" fill="var(--accent)"/></svg>';
 const PAUSE_LIMIT = 5*60*1000;
 const SEG_MS = 5*60*1000;
 
@@ -988,6 +636,76 @@ const LocalAudio = {};   /* seq -> Blob, when assets storage is unavailable */
 /* ===================== storage ===================== */
 function lsGet(){ try{ return JSON.parse(localStorage.getItem('epoa.sessions')||'{}'); }catch(e){ return {}; } }
 function lsPut(s){ try{ const m=lsGet(); m[s.id]=s; localStorage.setItem('epoa.sessions', JSON.stringify(m)); }catch(e){} }
+
+/* ---- offline segment queue (IndexedDB) ----
+   Every segment is persisted to IDB the instant it lands, so a refresh,
+   crash or offline stretch can never lose audio. Uploads retry in the
+   background; the queue drains on boot and whenever the network returns. */
+let _idbP = null;
+function idbOpen(){
+  if (_idbP) return _idbP;
+  _idbP = new Promise((res, rej)=>{
+    const rq = indexedDB.open('epoa.audio', 1);
+    rq.onupgradeneeded = () => rq.result.createObjectStore('segs', { keyPath: 'key' });
+    rq.onsuccess = () => res(rq.result);
+    rq.onerror = () => rej(rq.error);
+  });
+  return _idbP;
+}
+function idbTx(mode, fn){
+  return idbOpen().then(db => new Promise((res, rej)=>{
+    const tx = db.transaction('segs', mode);
+    const rq = fn(tx.objectStore('segs'));
+    tx.oncomplete = () => res(rq && rq.result);
+    tx.onerror = () => rej(tx.error);
+  }));
+}
+const idbPut    = (rec)  => idbTx('readwrite', st => st.put(rec));
+const idbDelete = (key)  => idbTx('readwrite', st => st.delete(key));
+const idbAll    = ()     => idbTx('readonly',  st => st.getAll());
+
+let _pendingBanner = null;
+function pendingBanner(n){
+  if (n > 0){
+    if (!_pendingBanner){
+      _pendingBanner = document.createElement('div');
+      _pendingBanner.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99;padding:9px 14px;background:#7a1f22;color:#fff;font:600 13px sans-serif;text-align:center;';
+      document.body.appendChild(_pendingBanner);
+    }
+    _pendingBanner.textContent = n + ' recording segment' + (n===1?'':'s') + ' not yet uploaded — they will retry automatically.';
+    _pendingBanner.hidden = false;
+  } else if (_pendingBanner){ _pendingBanner.hidden = true; }
+}
+
+/* Try to upload every queued segment; drain as the network allows. */
+let _retrying = false;
+async function retryPending(){
+  if (_retrying) return; _retrying = true;
+  try {
+    const rows = await idbAll();
+    pendingBanner(rows.length);
+    for (const rec of rows){
+      try {
+        const r = await fetch('/api/epoa/upload', {
+          method:'POST', credentials:'include',
+          headers:{'Content-Type':rec.mime, 'x-session-id':rec.sessionId, 'x-kind':'seg', 'x-seq':String(rec.seq)},
+          body: rec.blob
+        });
+        if (!r.ok) break; /* server-side problem — stop, try later */
+        await idbDelete(rec.key);
+        /* the server stamps the Firestore doc; mirror it on the live session too,
+           so a later save() of St.s doesn't clobber the stamp with a stale row */
+        const s = (St.s && St.s.id===rec.sessionId) ? St.s : St.list.find(x=>x.id===rec.sessionId);
+        const row = s && s.audio && s.audio.find(a=>a.seq===rec.seq && !a.uploaded);
+        if (row){ row.uploaded = true; row.ext = (rec.mime.indexOf('mp4')>-1?'mp4':'webm'); delete row.failed; lsPut(s); }
+        pendingBanner((await idbAll()).length);
+      } catch(e){ break; } /* offline — stop, try later */
+    }
+    /* recount even after a break so a finished queue hides the banner */
+    pendingBanner((await idbAll()).length);
+  } finally { _retrying = false; }
+}
+window.addEventListener('online', retryPending);
 
 let saveTimer=null, saving=false;
 function save(now){
@@ -1158,18 +876,24 @@ async function storeSeg(blob, ms){
   const seq = ++Rec.seq;
   const row = {seq, startedAt:new Date(Date.now()-ms).toISOString(), ms, bytes:blob.size};
   LocalAudio[seq] = blob;
-  if (Api.url()){
-    try {
-      const b64 = await blobToB64(blob);
-      const name = [St.s.date, (St.s.applicant||'applicant').replace(/[^A-Za-z0-9]+/g,'-'), St.s.poaCode.replace(/[^A-Za-z0-9]+/g,'-'), 'seg'+seq].join('_')
-        + (Rec.mime.indexOf('mp4')>-1 ? '.m4a' : '.webm');
-      const r = await Api.call('audio', {data:b64, name, mime:(Rec.mime.indexOf('mp4')>-1?'audio/mp4':'audio/webm'), sessionId:St.s.id, seq});
-      row.drive = r.id; row.link = r.link; row.bytes = r.bytes || blob.size;
-    } catch(e){
-      row.failed = (e && e.code) || 'upload_error';
-      flash('Segment '+seq+' did not reach Drive ('+row.failed+'). Download it from the debrief screen before closing this page.','warn');
-    }
-  } else { row.local = true; }
+  const mime = (Rec.mime.indexOf('mp4')>-1 ? 'audio/mp4' : 'audio/webm');
+  /* persist first — a refresh/crash/offline stretch can never lose audio */
+  idbPut({ key: St.s.id+':'+seq, sessionId: St.s.id, seq, blob, mime }).catch(()=>{});
+  try {
+    const r = await fetch('/api/epoa/upload', {
+      method:'POST', credentials:'include',
+      headers:{'Content-Type':mime, 'x-session-id':St.s.id, 'x-kind':'seg', 'x-seq':String(seq)},
+      body: blob
+    });
+    if (!r.ok){ const j = await r.json().catch(()=>({})); throw {code: j.error || ('http_'+r.status)}; }
+    row.uploaded = true;
+    row.ext = (mime.indexOf('mp4')>-1 ? 'mp4' : 'webm'); /* must match the stored object name (seg-N.mp4) */
+    idbDelete(St.s.id+':'+seq).then(()=>idbAll().then(rows=>pendingBanner(rows.length))).catch(()=>{});
+  } catch(e){
+    row.failed = (e && e.code) || 'upload_error';
+    flash('Segment '+seq+' did not upload ('+row.failed+'). It is saved on this device and will retry automatically.','warn');
+    idbAll().then(rows=>pendingBanner(rows.length)).catch(()=>{});
+  }
   St.s.audio.push(row); save(true);
   if (St.view==='done') render(); else if (St.view==='run') patchBar();
 }
@@ -1439,6 +1163,9 @@ function finalize(){
   s.status='final'; s.finalizedAt=new Date().toISOString();
   s.events.push({t:s.finalizedAt, type:'finalized', detail:'Outcome: '+s.outcome});
   save(true); render();
+  archivePDF(s).then(ok=>{
+    if (!ok) flash('The signed report PDF was not archived — it will retry when you use Export PDF, or reconnect and finalize again.','warn');
+  });
 }
 
 /* ===================== flash ===================== */
@@ -1480,10 +1207,7 @@ function barHTML(){
   } else {
     right = '<button class="btn sm primary" data-act="new">New phase check</button>';
   }
-  const sub = (St.view==='run'||St.view==='done') && s
-    ? esc(s.poaCode+' · '+s.poaName+' — '+(s.applicant||'applicant'))
-    : 'Electronic plan of action';
-  return '<div class="mark">'+MARK+'<span style="min-width:0"><b>Red Arrow ePOA</b><span>'+sub+'</span></span></div>'+right;
+  return right;
 }
 
 /* ===================== render: ACS element ===================== */
@@ -1953,9 +1677,8 @@ function fspText(s){
 }
 
 /* ===================== PDF ===================== */
-async function exportPDF(){
-  const s = St.s;
-  if (!window.jspdf || !window.jspdf.jsPDF){ flash('PDF library did not load in this view.','bad'); return; }
+function buildPDF(s){
+  if (!window.jspdf || !window.jspdf.jsPDF) return null;
   const {jsPDF} = window.jspdf;
   const d = new jsPDF({unit:'pt', format:'letter'});
   const M=52, W=612-M*2, BOT=740;
@@ -2042,9 +1765,31 @@ async function exportPDF(){
   nl(16);
   txt('Retest: any unsatisfactory task will be retrained by the instructor and retested by the check instructor signing this plan of action.', {size:8, grey:true});
 
-  const blob = d.output('blob');
+  return d;
+}
+function exportPDF(){
+  const s = St.s, d = buildPDF(s);
+  if (!d){ flash('PDF library did not load in this view.','bad'); return; }
   const name = (s.poaCode+'-'+s.poaName+'-'+(s.applicant||'applicant')+'-'+s.date).replace(/[^A-Za-z0-9\-_. ]/g,'').replace(/\s+/g,'_')+'.pdf';
-  saveBlob(blob, name);
+  saveBlob(d.output('blob'), name);
+  /* retry an archive that failed at finalize (e.g. offline) */
+  if (s.status==='final' && !s.pdfUploadedAt) archivePDF(s);
+}
+/* Upload the signed report to Storage (poa.pdf); the server stamps
+   pdfUploadedAt on the session. Resolves false if it could not be archived. */
+async function archivePDF(s){
+  const d = buildPDF(s);
+  if (!d) return false;
+  try {
+    const r = await fetch('/api/epoa/upload', {
+      method:'POST', credentials:'include',
+      headers:{'Content-Type':'application/pdf', 'x-session-id':s.id, 'x-kind':'poa'},
+      body: d.output('blob')
+    });
+    if (!r.ok) return false;
+  } catch(e){ return false; }
+  s.pdfUploadedAt = new Date().toISOString(); lsPut(s);
+  return true;
 }
 
 /* ===================== render ===================== */
@@ -2376,6 +2121,13 @@ render();
   try { St.me.name = localStorage.getItem('epoa.ci') || ''; } catch(e){}
   render();
   await refreshList();
+  /* restore queued segments from previous sessions into the playback cache */
+  try {
+    const rows = await idbAll();
+    pendingBanner(rows.length);
+    for (const rec of rows){ LocalAudio[rec.seq] = rec.blob; }
+  } catch(e){}
+  retryPending();
   /* push anything this browser saved while the sheet was unreachable */
   const mine = Object.keys(local).map(k=>local[k]).filter(x=>x && x.status && x.status!=='draft');
   if (Api.ok && mine.length){
@@ -2387,6 +2139,3 @@ render();
 })();
 })();
 
-</script>
-</body>
-</html>

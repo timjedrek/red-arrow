@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-const StudentNavbar = () => {
+const StudentNavbar = ({ links = [] }) => {
   const [openMobile, setOpenMobile] = useState(false);
 
   const handleHamburgerClick = () => {
@@ -29,7 +29,11 @@ const StudentNavbar = () => {
                   id="desktop-navbar"
                   className="flex gap-5 xl:gap-10 items-center"
                 >
-                  {/* Nav Items */}
+                  {links.map((l) => (
+                    <a key={l.href} href={l.href} className="p-2">
+                      {l.label}
+                    </a>
+                  ))}
                 </div>
               </div>
             </div>
@@ -87,7 +91,11 @@ const StudentNavbar = () => {
         id="mobile-menu"
       >
         <div id="mobile-navbar" className="px-4 pb-3 pt-2 flex flex-col">
-          {/* Nav Items */}
+          {links.map((l) => (
+            <a key={l.href} href={l.href} className="p-2">
+              {l.label}
+            </a>
+          ))}
         </div>
       </div>
     </nav>

@@ -1,6 +1,13 @@
 ---
 import Icon from "./reusable/Icon.astro";
 import { PHONE_NUMBER } from "../consts";
+import { verifySession } from "../lib/api-auth";
+
+/* Auth area is server-rendered from the __session cookie — no client
+   fill-in, so the bar never shifts. Prerendered marketing pages have no
+   cookie at build time and get the signed-out default ("Log In"). */
+const claims = await verifySession(Astro.request);
+const signedIn = !!claims;
 ---
 
 <div class="w-full bg-black z-50 relative h-10">
@@ -16,7 +23,7 @@ import { PHONE_NUMBER } from "../consts";
         <a
           href="https://www.facebook.com/redarrowflightacademy/"
           target="_blank"
-          rel="noopener"
+          rel="noopener noreferrer"
           aria-label="Red Arrow's Facebook"
         >
           <Icon
@@ -27,7 +34,7 @@ import { PHONE_NUMBER } from "../consts";
         <a
           href="https://www.instagram.com/flyredarrow/"
           target="_blank"
-          rel="noopener"
+          rel="noopener noreferrer"
           aria-label="Red Arrow's Instagram"
         >
           <Icon
@@ -38,7 +45,7 @@ import { PHONE_NUMBER } from "../consts";
         <a
           href="https://www.linkedin.com/company/red-arrow-aviation/"
           target="_blank"
-          rel="noopener"
+          rel="noopener noreferrer"
           aria-label="Red Arrow's LinkedIn"
         >
           <Icon
@@ -53,42 +60,50 @@ import { PHONE_NUMBER } from "../consts";
       class="text-white text-center text-sm hover:underline block duration-200 underline-offset-2"
     >
       Now Enrolling <span class="hidden sm:inline">
-        – Accelerated Multi-Engine Rating Program</span
+        – Multi Engine Add-On now approved for VA benefits</span
       >
     </a>
-    <div id="log-in-out"></div>
+    <div id="log-in-out">
+      {
+        signedIn ? (
+          <>
+            <a
+              href="/dashboard"
+              class="text-white text-md lg:text-lg cursor-pointer border-r border-white px-2"
+            >
+              Dashboard
+            </a>
+            <button
+              id="signout-banner-button"
+              class="text-white text-md lg:text-lg cursor-pointer px-2"
+              type="button"
+            >
+              Log Out
+            </button>
+          </>
+        ) : (
+          <a href="/signin" class="text-white text-md lg:text-lg cursor-pointer">
+            Log In
+          </a>
+        )
+      }
+    </div>
   </div>
 </div>
 
 <script>
+  /* Clear the client SDK session too — the cookie alone leaves Firebase
+     auth state signed in in the browser. */
   import { getAuth } from "firebase/auth";
   import { app } from "../firebase/client";
-  document.addEventListener("DOMContentLoaded", () => {
-    const auth = getAuth(app);
-
-    const logInOrOut = document.getElementById("log-in-out") as HTMLDivElement;
-    if (logInOrOut) {
-      auth.onAuthStateChanged((user) => {
-        if (user) {
-          logInOrOut.innerHTML = `
-                    <a href="/dashboard" class="text-white text-md lg:text-lg cursor-pointer border-r border-white px-2">Dashboard</a>
-                    <button id="signout-banner-button" class="text-white text-md lg:text-lg cursor-pointer px-2">Log Out</button>
-                `;
-          const signoutButton = document.getElementById(
-            "signout-banner-button",
-          ) as HTMLButtonElement;
-          if (signoutButton) {
-            signoutButton.addEventListener("click", (e) => {
-              e.preventDefault();
-              auth.signOut().then(() => {
-                window.location.href = "/signin";
-              });
-            });
-          }
-        } else {
-          logInOrOut.innerHTML = `<a href="/signin" class="text-white text-md lg:text-lg cursor-pointer">Student Log In</a>`;
-        }
-      });
-    }
-  });
+  document
+    .getElementById("signout-banner-button")
+    ?.addEventListener("click", async (e) => {
+      (e.currentTarget as HTMLButtonElement).disabled = true;
+      await fetch("/api/auth/signout", { method: "POST", redirect: "follow" }).catch(() => {});
+      await getAuth(app)
+        .signOut()
+        .catch(() => {});
+      window.location.href = "/signin";
+    });
 </script>

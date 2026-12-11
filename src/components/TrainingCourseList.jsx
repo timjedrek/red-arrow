@@ -108,7 +108,7 @@ const TrainingCourseList = () => {
                 )}
                 <a
                   href="/enrollment"
-                  target="_blank"
+                  target="_blank" rel="noopener noreferrer"
                   className="btn-red mx-auto my-5"
                 >
                   Enroll Today
@@ -132,7 +132,7 @@ const TrainingCourseList = () => {
                 <a
                   href="https://form.jotform.com/261515030705042"
                   target="_blank"
-                  rel="noopener"
+                  rel="noopener noreferrer"
                   class="btn-red self-center"
                 >
                   Apply Online

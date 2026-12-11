@@ -1,0 +1,248 @@
+---
+/* Constant portal navbar: brand mark, name · role, wall clock,
+   Back to portal, Sign out. Self-contained tokens so it renders
+   identically on every instructor page (shared with ePOA system).
+   Also the uniform header for student/admin portal pages: pass
+   links for the pill-tab nav, or omit name for signed-out (auth)
+   pages and only the brand shows. */
+export interface Props {
+  name?: string;
+  role?: "instructor" | "admin" | "student" | "";
+  sub?: string;
+  back?: boolean;
+  links?: { label: string; href: string }[];
+}
+const {
+  name = "",
+  role = "" as Props["role"],
+  sub = "",
+  back = false,
+  links = [],
+} = Astro.props as Props;
+const { pathname } = Astro.url;
+---
+
+<div class="pb">
+  <header class="pbar">
+    <div class="mark">
+      <a class="marklink" href="/dashboard">
+        <img class="logo" src="/red-arrow-logo.ico" alt="" width="26" height="26" />
+        <div>
+          <b>Red Arrow Flight Academy</b>
+          <span>{sub}</span>
+        </div>
+      </a>
+    </div>
+    {
+      links.length > 0 && (
+        <nav class="tabs" aria-label="Portal">
+          {links.map((l) => (
+            <a
+              href={l.href}
+              aria-current={pathname === l.href ? "page" : undefined}
+            >
+              {l.label}
+            </a>
+          ))}
+        </nav>
+      )
+    }
+    {back && <a class="btn sm" href="/instructor">Back to portal</a>}
+    {
+      name ? (
+        <>
+          <div class="clock" id="pb-clock">--:--:--</div>
+          {role && <span class="rolechip">{name} · {role}</span>}
+          <button class="btn sm" id="pb-signout" type="button">Sign out</button>
+        </>
+      ) : (
+        <a class="btn sm" href="/signin">Log in</a>
+      )
+    }
+  </header>
+</div>
+
+<style>
+  .pb {
+    --bg: #f4f2ed;
+    --surface: #ffffff;
+    --surface-2: #ebe7df;
+    --surface-3: #e1dcd2;
+    --text: #15191c;
+    --text-2: #48525a;
+    --text-3: #7a848c;
+    --line: #d8d2c7;
+    --line-2: #bfb7a9;
+    --accent: #ae2126;
+    --shadow: 0 1px 2px rgba(20, 25, 28, 0.06), 0 8px 24px -12px rgba(20, 25, 28, 0.14);
+    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --disp: "Archivo", "IBM Plex Sans", sans-serif;
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  @media (prefers-color-scheme: dark) {
+    .pb {
+      --surface: #181c1f;
+      --surface-2: #22272b;
+      --surface-3: #2c3237;
+      --text: #e9e5dd;
+      --text-2: #afb7bd;
+      --text-3: #818b92;
+      --line: #2e353a;
+      --line-2: #414a51;
+      --accent: #e8565b;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 28px -14px rgba(0, 0, 0, 0.6);
+    }
+  }
+  .pb * {
+    box-sizing: border-box;
+  }
+  .pbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    align-items: center;
+  }
+  .mark {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-right: auto;
+    min-width: 0;
+  }
+  .marklink {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    text-decoration: none;
+    color: inherit;
+  }
+  .mark .logo {
+    height: 28px;
+    width: auto;
+    flex: none;
+  }
+  .mark b {
+    font-family: var(--disp);
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    display: block;
+  }
+  .mark span {
+    font-size: 11.5px;
+    color: var(--text-3);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    display: block;
+    margin-top: -2px;
+  }
+  .tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .tabs a {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-2);
+    text-decoration: none;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    padding: 5px 12px;
+    white-space: nowrap;
+  }
+  .tabs a:hover {
+    color: var(--text);
+    background: var(--surface-2);
+  }
+  .tabs a[aria-current="page"] {
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
+  .clock {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 19px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+  .clock small {
+    display: block;
+    font-family: var(--sans);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-3);
+    font-weight: 600;
+  }
+  .rolechip {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #ae2126;
+    color: #fff;
+    white-space: nowrap;
+  }
+  .btn {
+    border: 1px solid var(--line-2);
+    background: var(--surface-2);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: var(--shadow);
+    text-decoration: none;
+  }
+  .btn:hover {
+    background: var(--surface-3);
+  }
+  .btn.sm {
+    padding: 5px 11px;
+    font-size: 12.5px;
+  }
+</style>
+
+<script>
+  const clock = document.getElementById("pb-clock");
+  const tick = () => {
+    if (clock) clock.childNodes[0].textContent = new Date().toLocaleTimeString("en-US", { hour12: false });
+  };
+  tick();
+  setInterval(tick, 1000);
+
+  document.getElementById("pb-signout")?.addEventListener("click", async () => {
+    await fetch("/api/auth/signout", { method: "POST", redirect: "follow" }).catch(() => {});
+    /* Clear the Firebase client SDK too — /signin's onAuthStateChanged
+       would otherwise instantly re-mint the __session cookie and sign
+       the user straight back in. */
+    try {
+      const { getAuth } = await import("firebase/auth");
+      const { app } = await import("../../firebase/client");
+      await getAuth(app).signOut();
+    } catch {
+      /* SDK may already be signed out; cookie clear is what matters */
+    }
+    window.location.href = "/";
+  });
+</script>

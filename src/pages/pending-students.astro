@@ -1,285 +1,221 @@
 ---
 import StudentLayout from "../layouts/StudentLayout.astro";
+import { verifySession } from "../lib/api-auth";
+import { listUsers } from "../lib/admin/users";
+
+export const prerender = false;
+
+const claims = await verifySession(Astro.request);
+if (!claims) return Astro.redirect("/signin");
+if (claims.admin !== true) return Astro.redirect("/dashboard");
+
+const users = await listUsers("pending");
+
 ---
 
 <StudentLayout pageTitle="Dashboard | Red Arrow Flight Academy">
-  <div class="max-w-7xl mx-auto p-5 flex flex-col gap-5">
-    <div class="flex flex-col lg:flex-row gap-5 justify-center items-center">
-      <form id="student-form" class="hidden flex-col p-5 rounded bg-gray-400">
-        <div class="flex gap-5">
-          <input
-            type="email"
-            placeholder="User email"
-            name="student-email"
-            required
-            class="p-2"
-          />
-          <button class="bg-black text-white font-semibold p-2"
-            >Add student</button
-          >
-        </div>
-        <p
-          class="text-red-600 text-xs mx-auto font-semibold hidden pt-2"
-          id="student-error-message"
-        >
-        </p>
-        <p
-          class="text-green-800 text-xs mx-auto font-semibold hidden pt-2"
-          id="student-success-message"
-        >
-        </p>
-      </form>
-
-      <form
-        id="remove-student-form"
-        class="hidden flex-col p-5 rounded bg-gray-400"
-      >
-        <div class="flex gap-5">
-          <input
-            type="email"
-            placeholder="User email"
-            name="student-email"
-            required
-            class="p-2"
-          />
-          <button class="bg-black text-white font-semibold p-2"
-            >Remove student</button
-          >
-        </div>
-        <p
-          class="text-red-600 text-xs mx-auto font-semibold hidden pt-2"
-          id="remove-student-error-message"
-        >
-        </p>
-        <p
-          class="text-green-800 text-xs mx-auto font-semibold hidde pt-2"
-          id="remove-student-success-message"
-        >
-        </p>
-      </form>
+  <div class="max-w-5xl mx-auto p-5 flex flex-col gap-5">
+    <div class="card">
+      <div class="cardhead">
+        <h2 class="text-xl font-bold">Pending Students</h2>
+        <span class="cardtag">{users.length} awaiting approval</span>
+      </div>
+      <p class="msg err hidden" id="msg-error"></p>
+      <p class="msg ok hidden" id="msg-success"></p>
+      <table class="tbl break-all">
+        <thead>
+          <tr>
+            <th>Full Name</th>
+            <th>Email</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="students">
+          {
+            users.map((u) => {
+              const email = String(u["email"] ?? "");
+              return (
+                <tr>
+                  <td>{String(u["name"] ?? "")}</td>
+                  <td class="break-all">{email}</td>
+                  <td class="flex gap-2 items-center">
+                    <button
+                      type="button"
+                      data-action="approve"
+                      data-uid={String(u["uid"] ?? "")}
+                      data-email={email}
+                      class="btn sm ok"
+                    >
+                      Add
+                    </button>
+                    <button
+                      type="button"
+                      data-action="reject"
+                      data-uid={String(u["uid"] ?? "")}
+                      data-email={email}
+                      class="btn sm danger"
+                    >
+                      Remove
+                    </button>
+                  </td>
+                </tr>
+              );
+            })
+          }
+        </tbody>
+      </table>
     </div>
+  </div>
 
-    <!-- List of all students -->
-    <div>
-      <h2
-        class="text-3xl lg:text-5xl font-bold text-main-red text-center pt-10"
-      >
-        Pending Students
-      </h2>
-      <div
-        id="students"
-        class="grid grid-cols-2 border-t border-l border-black my-10 text-xs md:text-base max-w-5xl mx-auto break-all"
-      >
-        <p class="p-2 border-b border-r border-black font-bold uppercase">
-          Full Name
-        </p>
-        <p class="p-2 border-b border-r border-black font-bold uppercase">
-          Email
-        </p>
+  <div
+    id="remove-backdrop"
+    class="modal-backdrop"
+    style="display:none"
+  >
+    <div class="modal-box flex flex-col gap-4">
+      <p class="text-lg font-semibold" style="color: var(--g1)">
+        Remove this pending student?
+      </p>
+      <p class="text-sm break-all font-semibold" id="remove-email"></p>
+      <p class="muted text-xs">
+        They will be moved to rejected and can be requeued later.
+      </p>
+      <div class="flex gap-3 justify-end">
+        <button type="button" id="remove-cancel" class="btn sm">Cancel</button>
+        <button type="button" id="remove-confirm" class="btn sm danger">Remove</button>
       </div>
     </div>
   </div>
 
   <script>
-    import { getAuth } from "firebase/auth";
-    import { app } from "../firebase/client";
-    import {
-      getFirestore,
-      collection,
-      getDocs,
-      setDoc,
-      getDoc,
-      doc,
-      where,
-      query,
-      onSnapshot,
-      orderBy,
-    } from "firebase/firestore";
-    const db = getFirestore(app);
-    const auth = getAuth(app);
-
     const students = document.getElementById("students") as HTMLDivElement;
-    const allNonStudents = query(
-      collection(db, "users"),
-      where("pending", "==", true),
-      orderBy("name"),
-    );
+    const FILTER = "pending";
 
-    const unsubscribe = onSnapshot(allNonStudents, (querySnapshot) => {
-      students.innerHTML = `<p class="p-2 border-b border-r border-black font-bold uppercase">
-          Full Name
-        </p>
-        <p class="p-2 border-b border-r border-black font-bold uppercase">
-          Email
-        </p>`;
-      querySnapshot.forEach((doc) => {
-        const name = document.createElement("p");
-        name.className = "p-2 border-b border-r border-black";
-        name.textContent = doc.data().name;
-        const email = document.createElement("p");
-        email.className = "p-2 border-b border-r border-black";
-        email.textContent = doc.data().email;
-        students.appendChild(name);
-        students.appendChild(email);
+    /* action → button styling + whether it needs the confirm modal */
+    const ACTIONS = {
+      approve: { label: "Add", cls: "btn sm ok" },
+      reject: { label: "Remove", cls: "btn sm danger", confirm: true },
+    };
+    const SUCCESS = {
+      approve: "User is now a student",
+      reject: "User has been removed as a student",
+      requeue: "User has been requeued as pending",
+    };
+
+    const renderUsers = (users) => {
+      students.innerHTML = "";
+      users.forEach((user) => {
+        const tr = document.createElement("tr");
+        const name = document.createElement("td");
+        name.textContent = user.name;
+        const email = document.createElement("td");
+        email.className = "break-all";
+        email.textContent = user.email;
+        const actions = document.createElement("td");
+        for (const [action, def] of Object.entries(ACTIONS)) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = def.label;
+          btn.className = def.cls;
+          btn.dataset.action = action;
+          btn.dataset.uid = user.uid;
+          btn.dataset.email = user.email;
+          actions.appendChild(btn);
+        }
+        tr.append(name, email, actions);
+        students.appendChild(tr);
       });
-    });
-
-    const desktopNav = document.getElementById(
-      "desktop-navbar",
-    ) as HTMLDivElement;
-    const mobileNav = document.getElementById(
-      "mobile-navbar",
-    ) as HTMLDivElement;
-
-    const addStudentsTab = () => {
-      const studentsTab = document.createElement("a");
-      studentsTab.textContent = "Students";
-      studentsTab.className = "p-2";
-      studentsTab.href = "/students";
-      desktopNav.appendChild(studentsTab);
-      mobileNav.appendChild(studentsTab.cloneNode(true));
-      const pendingStudentsTab = document.createElement("a");
-      pendingStudentsTab.textContent = "Pending Students";
-      pendingStudentsTab.className = "p-2";
-      pendingStudentsTab.href = "/pending-students";
-      desktopNav.appendChild(pendingStudentsTab);
-      mobileNav.appendChild(pendingStudentsTab.cloneNode(true));
-      // const rejectedStudentsTab = document.createElement("a");
-      // rejectedStudentsTab.textContent = "Rejected Students";
-      // rejectedStudentsTab.className = "p-2";
-      // rejectedStudentsTab.href = "/rejected-students";
-      // desktopNav.appendChild(rejectedStudentsTab);
-      // mobileNav.appendChild(rejectedStudentsTab.cloneNode(true));
     };
 
-    const addDashboardTab = () => {
-      const dashboardTab = document.createElement("a");
-      dashboardTab.textContent = "Dashboard";
-      dashboardTab.className = "p-2";
-      dashboardTab.href = "/dashboard";
-      desktopNav.appendChild(dashboardTab);
-      mobileNav.appendChild(dashboardTab.cloneNode(true));
+    const loadUsers = (filter) =>
+      fetch(`/api/admin/users?filter=${filter}`).then((res) => {
+        if (!res.ok) throw new Error(`Load failed (${res.status})`);
+        return res.json();
+      });
+
+    const postAction = (action, uid) =>
+      fetch("/api/admin/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, uid }),
+      }).then(async (res) => {
+        let data: { error?: string } = {};
+        try {
+          data = await res.json();
+        } catch {
+          /* non-JSON error body (e.g. plain-text 401) */
+        }
+        return { ok: res.ok, status: res.status, data };
+      });
+
+    const msgError = document.getElementById(
+      "msg-error",
+    ) as HTMLParagraphElement;
+    const msgSuccess = document.getElementById(
+      "msg-success",
+    ) as HTMLParagraphElement;
+    const showMsg = (ok, text) => {
+      msgError.classList.toggle("hidden", ok);
+      msgSuccess.classList.toggle("hidden", !ok);
+      msgError.textContent = ok ? "" : text;
+      msgSuccess.textContent = ok ? text : "";
     };
 
-    auth.onAuthStateChanged((user) => {
-      if (user) {
-        user.getIdTokenResult(true).then((idTokenResult) => {
-          if (idTokenResult.claims.admin) {
-            studentForm.classList.remove("hidden");
-            studentForm.classList.add("flex");
-            studentForm.addEventListener("submit", handleStudentForm);
-            removeStudentForm.classList.remove("hidden");
-            removeStudentForm.classList.add("flex");
-            removeStudentForm.addEventListener(
-              "submit",
-              handleRemoveStudentForm,
-            );
-            addDashboardTab();
-            addStudentsTab();
-          } else {
-            getDoc(doc(db, "users", user.uid)).then((doc) => {
-              if (doc.data()?.student) {
-                // allFiles.classList.remove("hidden");
-                // allFiles.classList.add("grid");
-              } else {
-                const notice = document.getElementById(
-                  "notice",
-                ) as HTMLDivElement;
-                notice.classList.remove("hidden");
-                notice.textContent =
-                  "Please contact an admin to be added as a student for access to resources.";
-              }
-            });
-          }
-        });
-        createFirebaseUser(user);
+    const act = (action, uid) =>
+      postAction(action, uid).then(({ ok, status, data }) => {
+        if (!ok || data.error) {
+          showMsg(false, data.error ?? `Action failed (HTTP ${status})`);
+        } else {
+          showMsg(true, SUCCESS[action]);
+          loadUsers(FILTER).then(renderUsers);
+        }
+      });
+
+    /* ---- remove confirm modal ---- */
+    const backdrop = document.getElementById(
+      "remove-backdrop",
+    ) as HTMLDivElement;
+    const removeEmail = document.getElementById(
+      "remove-email",
+    ) as HTMLParagraphElement;
+    let pendingUid = "";
+    const openRemove = (uid, email) => {
+      pendingUid = uid;
+      removeEmail.textContent = email;
+      backdrop.style.display = "flex";
+    };
+    const closeRemove = () => {
+      backdrop.style.display = "none";
+      pendingUid = "";
+    };
+
+    students.addEventListener("click", (e) => {
+      const btn = (e.target as HTMLElement).closest(
+        "button[data-action]",
+      ) as HTMLButtonElement | null;
+      if (!btn) return;
+      if (ACTIONS[btn.dataset.action!]?.confirm) {
+        openRemove(btn.dataset.uid!, btn.dataset.email!);
       } else {
-        window.location.href = "/signin";
+        act(btn.dataset.action!, btn.dataset.uid!);
       }
     });
 
-    const createFirebaseUser = (user) => {
-      const userRef = doc(db, "users", user.uid);
-      getDoc(userRef).then((doc) => {
-        if (!doc.exists()) {
-          setDoc(userRef, {
-            email: user.email,
-            name: user.displayName,
-            student: false,
-            uid: user.uid,
-            pending: true,
-          });
-        }
+    document
+      .getElementById("remove-cancel")!
+      .addEventListener("click", closeRemove);
+    document
+      .getElementById("remove-confirm")!
+      .addEventListener("click", () => {
+        const uid = pendingUid;
+        closeRemove();
+        if (uid) act("reject", uid);
       });
-    };
-
-    const studentForm = document.getElementById(
-      "student-form",
-    ) as HTMLFormElement;
-    const studentErrorMessage = document.getElementById(
-      "student-error-message",
-    ) as HTMLParagraphElement;
-    const studentSuccessMessage = document.getElementById(
-      "student-success-message",
-    ) as HTMLParagraphElement;
-
-    const handleStudentForm = (e) => {
-      e.preventDefault();
-      const studentEmail = studentForm["student-email"].value;
-      const student = query(
-        collection(db, "users"),
-        where("email", "==", studentEmail),
-      );
-      getDocs(student).then((querySnapshot) => {
-        querySnapshot.forEach((doc) => {
-          setDoc(doc.ref, { student: true, pending: false }, { merge: true });
-          studentSuccessMessage.classList.remove("hidden");
-          studentSuccessMessage.textContent = "User is now a student";
-          studentErrorMessage.textContent = "";
-          studentErrorMessage.classList.add("hidden");
-        });
-        if (querySnapshot.empty) {
-          studentErrorMessage.classList.remove("hidden");
-          studentErrorMessage.textContent = "User not found";
-          studentSuccessMessage.textContent = "";
-          studentSuccessMessage.classList.add("hidden");
-        }
-      });
-    };
-
-    const removeStudentForm = document.getElementById(
-      "remove-student-form",
-    ) as HTMLFormElement;
-    const removeStudentErrorMessage = document.getElementById(
-      "remove-student-error-message",
-    ) as HTMLParagraphElement;
-    const removeStudentSuccessMessage = document.getElementById(
-      "remove-student-success-message",
-    ) as HTMLParagraphElement;
-
-    const handleRemoveStudentForm = (e) => {
-      e.preventDefault();
-      const studentEmail = removeStudentForm["student-email"].value;
-      const student = query(
-        collection(db, "users"),
-        where("email", "==", studentEmail),
-      );
-      getDocs(student).then((querySnapshot) => {
-        querySnapshot.forEach((doc) => {
-          setDoc(doc.ref, { student: false, pending: false }, { merge: true });
-          removeStudentSuccessMessage.classList.remove("hidden");
-          removeStudentSuccessMessage.textContent =
-            "User has been removed as a student";
-          removeStudentErrorMessage.textContent = "";
-          removeStudentErrorMessage.classList.add("hidden");
-        });
-        if (querySnapshot.empty) {
-          removeStudentErrorMessage.classList.remove("hidden");
-          removeStudentErrorMessage.textContent = "User not found";
-          removeStudentSuccessMessage.textContent = "";
-          removeStudentSuccessMessage.classList.add("hidden");
-        }
-      });
-    };
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) closeRemove();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeRemove();
+    });
   </script>
 </StudentLayout>

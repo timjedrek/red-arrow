@@ -1,0 +1,40 @@
+---
+import type { APIRoute } from "astro";
+import InstructorHub from "../components/instructor/InstructorHub.astro";
+import { verifySession } from "../lib/api-auth";
+
+export const prerender = false;
+
+const claims = await verifySession(Astro.request);
+if (!claims) return Astro.redirect("/signin");
+const isInstructor = claims.instructor === true || claims.admin === true;
+if (!isInstructor) {
+  return Astro.redirect("/dashboard");
+}
+
+const name = claims!.name || claims!.email || "Instructor";
+const role = claims!.admin === true ? "admin" : "instructor";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Instructor Portal | Red Arrow Flight Academy</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap"
+    />
+  </head>
+  <body>
+    <InstructorHub name={name} role={role} />
+  </body>
+</html>
+<style is:global>
+  body {
+    margin: 0;
+  }
+</style>

@@ -1,0 +1,50 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /* users: clients read their own doc only; ALL writes are server-side
+       (Admin SDK via API routes / functions). */
+    match /users/{uid} {
+      allow get, list: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    /* resources: signed-in read-only (managed via Firebase console) */
+    match /resources/{doc} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    /* Instructor apps are API-only — collections added as phases land:
+       sessions = ePOA v2 (Phase 4); prelesson_* = pre-lesson port (Phase 3). */
+    match /sessions/{doc=**} {
+      allow read, write: if false;
+    }
+
+    match /prelesson_sheets/{doc=**} {
+      allow read, write: if false;
+    }
+
+    match /prelesson_fleet/{doc=**} {
+      allow read, write: if false;
+    }
+
+    match /prelesson_audit/{doc=**} {
+      allow read, write: if false;
+    }
+
+    match /prelesson_rate/{doc=**} {
+      allow read, write: if false;
+    }
+
+    match /prelesson_config/{doc=**} {
+      allow read, write: if false;
+    }
+
+    /* Everything else: deny. */
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
