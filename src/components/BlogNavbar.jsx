@@ -84,7 +84,7 @@ const BlogNavbar = ({ pathname }) => {
                   </div>
                   <a
                     href="https://app.flightschedulepro.com/DiscoveryFlights/95906da7-add1-4c84-abfc-44228c99c3bc"
-                    target="_blank"
+                    target="_blank" rel="noopener noreferrer"
                     className="btn-red"
                   >
                     BOOK NOW
@@ -157,7 +157,7 @@ const BlogNavbar = ({ pathname }) => {
           </a>
           <a
             href="https://app.flightschedulepro.com/DiscoveryFlights/95906da7-add1-4c84-abfc-44228c99c3bc"
-            target="_blank"
+            target="_blank" rel="noopener noreferrer"
             className="btn-red place-self-center mt-5"
           >
             BOOK NOW

@@ -6,7 +6,7 @@ import { listSessions } from "../../../lib/epoa/list";
 
 const claims = await verifySession(Astro.request);
 const isInstructor = claims && (claims.instructor === true || claims.admin === true);
-if (!isInstructor) return Astro.redirect("/signin");
+if (!isInstructor) return Astro.redirect("/dashboard");
 
 const name = (claims!.name as string) ?? (claims!.email as string) ?? "Instructor";
 const role = claims!.admin === true ? "admin" : "instructor";

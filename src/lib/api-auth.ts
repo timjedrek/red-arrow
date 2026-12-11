@@ -14,10 +14,10 @@ export const verifySession = async (request: Request) => {
     ?.match(/(?:^|;\s*)__session=([^;]+)/)?.[1];
   if (!session) return null;
   try {
-    /* No checkRevoked: any claim update bumps tokensValidAfterTime, which
-       would invalidate every existing session for that user. The site has
-       no session-revoke flow, so skipping it is correct here. */
-    return await getAuth(app).verifySessionCookie(session);
+    /* checkRevoked: role changes, password changes, and account disables
+       take effect on the next request. Affected users are bounced to
+       /signin once and re-mint with fresh claims. */
+    return await getAuth(app).verifySessionCookie(session, true);
   } catch (error) {
     console.error("verifySession failed:", error);
     return null;

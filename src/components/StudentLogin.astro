@@ -1,17 +1,28 @@
 ---
-
+/* Centered auth card for signin / register / forgot-your-password.
+   Content is styled by the shared portal design system (.portal on body). */
 ---
 
-<div
-  class="relative top-0 h-screen-3/4 bg-home bg-cover bg-center bg-black flex flex-col items-center justify-center"
->
-  <div
-    class="text-white text-center z-10 flex flex-col items-center gap-4 px-5 h-full justify-center"
-  >
-    <div
-      class="flex flex-col bg-black/50 p-5 lg:p-10 rounded-xl lg:gap-5 relative"
-    >
-      <slot />
-    </div>
+<div class="auth-wrap">
+  <div class="card auth-card">
+    <slot />
   </div>
 </div>
+
+<style>
+  .auth-wrap {
+    min-height: calc(100vh - 60px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+  .auth-card {
+    width: 100%;
+    max-width: 420px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    position: relative;
+  }
+</style>

@@ -5,7 +5,7 @@ import PortalBar from "../../components/instructor/PortalBar.astro";
 
 const claims = await verifySession(Astro.request);
 const isInstructor = claims && (claims.instructor === true || claims.admin === true);
-if (!isInstructor) return Astro.redirect("/signin");
+if (!isInstructor) return Astro.redirect("/dashboard");
 
 const name = (claims!.name as string) ?? (claims!.email as string) ?? "";
 const role = claims!.admin === true ? "admin" : "instructor";

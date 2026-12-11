@@ -25,6 +25,8 @@ export const notifyInstructor = async (fields: {
   flightDate: string;
   tail: string;
   sheetId: string;
+  solo?: boolean;
+  report?: string;
 }, origin: string): Promise<boolean> => {
   try {
     const user = await getAuth(app).getUser(fields.instructorUid);
@@ -32,7 +34,8 @@ export const notifyInstructor = async (fields: {
     if (!to) return false;
     const subject = `Pre-lesson sheet: ${fields.studentName} · ${fields.tail} · ${fields.flightDate}`;
     const html = `
-      <p><b>${fields.studentName}</b> submitted a pre-lesson sheet for <b>${fields.tail}</b>, flight date <b>${fields.flightDate}</b>.</p>
+      <p><b>${fields.studentName}</b> submitted a pre-lesson sheet for <b>${fields.tail}</b>, flight date <b>${fields.flightDate}</b>.${fields.solo ? " <b>SOLO authorization requested.</b>" : ""}</p>
+      ${fields.report ? `<pre style="font:12px/1.5 monospace;white-space:pre-wrap;background:#f4f2ed;padding:12px;border-radius:8px">${fields.report.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c] as string))}</pre>` : ""}
       <p><a href="${origin}/instructor/prelesson">Open the pre-lesson console to review it</a></p>`;
     const doc = await getFirestore(app).collection("mail").add({
       from: FROM,

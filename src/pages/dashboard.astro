@@ -31,151 +31,55 @@ const resources =
         };
       })
     : [];
-
-const links = isAdmin
-  ? [
-      { label: "Dashboard", href: "/dashboard" },
-      { label: "Students", href: "/students" },
-      { label: "Pending Students", href: "/pending-students" },
-      { label: "Pre-Lesson", href: "/prelesson" },
-      { label: "Admin", href: "/admin" },
-    ]
-  : isStudent
-    ? [{ label: "Pre-Lesson", href: "/prelesson" }]
-    : [];
 ---
 
-<StudentLayout pageTitle="Dashboard | Red Arrow Flight Academy" links={links}>
-  <div class="max-w-7xl mx-auto p-5 flex flex-col gap-5">
-    <div>
-      <h1 class="text-4xl font-semibold">
+<StudentLayout pageTitle="Dashboard | Red Arrow Flight Academy">
+  <div class="max-w-5xl mx-auto p-5 flex flex-col gap-5">
+    <div class="card">
+      <h1 class="text-2xl font-bold">
         Welcome {name}{isAdmin ? " (Admin)" : ""}
       </h1>
-      <p>We are happy to see you here.</p>
+      <p class="muted">We are happy to see you here.</p>
     </div>
 
     {
       isInstructor && (
-        <div class="px-5 pb-2">
-          <a
-            href="/instructor"
-            class="inline-block bg-main-red text-white font-semibold p-5 rounded-md text-xl w-full max-w-2xl hover:scale-[1.02] duration-200"
-          >
-            Instructor tools → Pre-lesson sheets, phase checks &amp; archives
-          </a>
-        </div>
+        <a
+          href="/instructor"
+          class="btn primary justify-center text-base font-semibold py-4"
+        >
+          Instructor tools → Pre-lesson sheets, phase checks &amp; archives
+        </a>
       )
     }
 
     {
       !isStudent && !isAdmin && (
-        <div class="text-gray-600 text-xl italic">
+        <div class="banner warn">
           Please contact an admin to be added as a student for access to
           resources.
         </div>
       )
     }
 
-    <h2 class="text-3xl lg:text-5xl font-bold text-main-red text-center pt-10">
-      Red Arrow Resources
-    </h2>
-    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-5 px-5 py-10">
+    <div class="cardhead pt-6">
+      <h2 class="text-xl font-bold">Red Arrow Resources</h2>
+    </div>
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
       {
         resources.map((r) => (
-          <div class="flex justify-center items-center">
-            <a
-              href={r.url}
-              target="_blank"
-              rel="noopener"
-              class="hover:scale-105 duration-200 bg-main-red text-white font-semibold p-5 rounded-md text-xl w-full text-center"
-            >
-              {r.title}
-            </a>
-          </div>
+          <a
+            href={r.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn primary justify-center text-base font-semibold py-5 hover:scale-[1.02] duration-200"
+          >
+            {r.title}
+          </a>
         ))
       }
     </div>
 
-    {
-      isAdmin && (
-        <div class="max-w-xl w-full flex flex-col gap-3 border border-gray-300 rounded-md p-5">
-          <h3 class="text-xl font-bold text-main-red">Manage resources</h3>
-          <form id="res-form" class="flex flex-col gap-2">
-            <input
-              id="res-title"
-              class="border border-black p-2 text-black rounded-sm"
-              placeholder="Title"
-              required
-              maxlength="120"
-            />
-            <input
-              id="res-url"
-              class="border border-black p-2 text-black rounded-sm"
-              type="url"
-              placeholder="https://…"
-              required
-            />
-            <button type="submit" class="bg-main-red text-white font-semibold p-2 rounded-sm">
-              Add resource
-            </button>
-          </form>
-          <p class="text-red-600 text-xs" id="res-msg"></p>
-          <ul class="flex flex-col gap-1 text-sm" id="res-list">
-            {resources.map((r) => (
-              <li class="flex justify-between items-center gap-2">
-                <a href={r.url} target="_blank" rel="noopener" class="underline truncate">
-                  {r.title}
-                </a>
-                <button type="button" data-del={r.id} class="text-red-600 font-bold shrink-0">
-                  ✕
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )
-    }
   </div>
 </StudentLayout>
-
-<script>
-  const resForm = document.getElementById("res-form") as HTMLFormElement | null;
-  if (resForm) {
-    const msg = document.getElementById("res-msg") as HTMLElement;
-    const api = async (body: Record<string, unknown>) => {
-      const res = await fetch("/api/admin/resources", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error((data as { error?: string }).error ?? "Request failed");
-      return data;
-    };
-    resForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      msg.textContent = "";
-      const title = (document.getElementById("res-title") as HTMLInputElement).value.trim();
-      const url = (document.getElementById("res-url") as HTMLInputElement).value.trim();
-      try {
-        await api({ action: "add", title, url });
-        location.reload();
-      } catch (err) {
-        msg.textContent = (err as Error).message;
-      }
-    });
-    document.getElementById("res-list")?.addEventListener("click", async (e) => {
-      const btn = (e.target as HTMLElement).closest(
-        "button[data-del]",
-      ) as HTMLButtonElement | null;
-      if (!btn || !confirm("Remove this resource?")) return;
-      try {
-        await api({ action: "delete", id: btn.dataset.del });
-        location.reload();
-      } catch (err) {
-        msg.textContent = (err as Error).message;
-      }
-    });
-  }
-</script>
 

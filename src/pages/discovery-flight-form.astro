@@ -33,7 +33,8 @@ const { pageImage } = Astro.props;
         title="Book an Intro Flight"
         onload="window.parent.scrollTo(0,0)"
         allowtransparency="true"
-        allow="geolocation; microphone; camera; fullscreen; payment"
+        allow="fullscreen"
+  sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
         src="https://form.jotform.com/251454197654060"
         class="w-full h-[600px] shadow-lg"
       >

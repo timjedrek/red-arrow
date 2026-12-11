@@ -83,6 +83,9 @@ export const POST: APIRoute = async ({ request, url }) => {
         const ok = await checkRate(uid);
         if (!ok) return json({ error: "Too many submissions — try again later" }, 429);
         const instructor = body["instructor"] as { uid: string; name?: string };
+        const data = (body["data"] as Record<string, unknown>) ?? {};
+        const solo = data["frat_dualSolo"] === "1";
+        const report = typeof body["report"] === "string" ? body["report"] : "";
         const ip =
           request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
         const id = await createSheet({
@@ -94,7 +97,9 @@ export const POST: APIRoute = async ({ request, url }) => {
           instructorUid: instructor.uid,
           instructorName: instructor.name ?? "",
           summary: (body["summary"] as Record<string, unknown>) ?? {},
-          data: (body["data"] as Record<string, unknown>) ?? {},
+          data,
+          report,
+          soloStatus: solo ? "requested" : null,
           ip,
           ipHash: createHash("sha256").update(ip).digest("hex"),
         });
@@ -105,6 +110,8 @@ export const POST: APIRoute = async ({ request, url }) => {
             flightDate: body["flightDate"] as string,
             tail: body["tail"] as string,
             sheetId: id,
+            solo,
+            report,
           },
           /* Behind Firebase Hosting the SSR function sees the internal
              listener as url.origin (localhost:4321) — use the configured
@@ -133,7 +140,13 @@ export const POST: APIRoute = async ({ request, url }) => {
         if (!["all", "open", "solo", "done"].includes(filter)) {
           return json({ error: "Invalid filter" }, 400);
         }
-        return json({ sheets: await listSheets(filter) });
+        /* Instructors see only sheets assigned to them; admins too, unless
+           they flip the console's "Show all" toggle. honey: in-memory filter
+           instead of a composite-index query — fine at flight-school volume. */
+        const wantAll = isAdmin && body["all"] === true;
+        let listed = await listSheets(filter);
+        if (!wantAll) listed = listed.filter((s) => s["instructorUid"] === uid);
+        return json({ sheets: listed, canShowAll: isAdmin });
       }
 
       case "sheet": {
@@ -142,7 +155,13 @@ export const POST: APIRoute = async ({ request, url }) => {
         if (sheet.data["uid"] !== uid && !isInstructor) {
           return json({ error: "Not your sheet" }, 403);
         }
-        return json({ sheet: { id: sheet.id, ...sheet.data } });
+        /* Flatten Firestore Timestamps for JSON (same as serializeSheet). */
+        const flat: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(sheet.data)) {
+          const t = v as { toDate?: () => Date } | null;
+          flat[k] = t && typeof t === "object" && typeof t.toDate === "function" ? t.toDate().toISOString() : v;
+        }
+        return json({ sheet: { id: sheet.id, ...flat } });
       }
 
       case "review": {

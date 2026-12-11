@@ -60,17 +60,28 @@ export const createSheet = async (fields: {
   instructorName: string;
   summary: Record<string, unknown>;
   data: Record<string, unknown>;
+  report?: string;
+  soloStatus?: "requested" | null;
   ip: string;
   ipHash: string;
 }) => {
   const ref = await sheetsCol.add({
-    ...fields,
+    uid: fields.uid,
+    studentName: fields.studentName,
+    studentEmail: fields.studentEmail,
+    flightDate: fields.flightDate,
+    tail: fields.tail,
+    instructorUid: fields.instructorUid,
+    instructorName: fields.instructorName,
+    summary: fields.summary,
+    data: fields.data,
+    report: fields.report ?? "",
     submittedAt: Timestamp.now(),
     reviewed: false,
     review: null,
     reviewBy: null,
     reviewAt: null,
-    soloStatus: null,
+    soloStatus: fields.soloStatus ?? null,
     solo: null,
     notifiedAt: null,
   });

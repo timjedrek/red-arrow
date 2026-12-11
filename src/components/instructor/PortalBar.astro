@@ -1,29 +1,64 @@
 ---
-/* Constant instructor navbar: brand mark, name · role, wall clock,
+/* Constant portal navbar: brand mark, name · role, wall clock,
    Back to portal, Sign out. Self-contained tokens so it renders
-   identically on every instructor page (shared with ePOA system). */
+   identically on every instructor page (shared with ePOA system).
+   Also the uniform header for student/admin portal pages: pass
+   links for the pill-tab nav, or omit name for signed-out (auth)
+   pages and only the brand shows. */
 export interface Props {
-  name: string;
-  role: "instructor" | "admin";
-  sub: string;
+  name?: string;
+  role?: "instructor" | "admin" | "student" | "";
+  sub?: string;
   back?: boolean;
+  links?: { label: string; href: string }[];
 }
-const { name, role, sub, back = false } = Astro.props as Props;
+const {
+  name = "",
+  role = "" as Props["role"],
+  sub = "",
+  back = false,
+  links = [],
+} = Astro.props as Props;
+const { pathname } = Astro.url;
 ---
 
 <div class="pb">
-  <header class="bar">
+  <header class="pbar">
     <div class="mark">
-      <img class="logo" src="/red-arrow-logo.ico" alt="" width="26" height="26" />
-      <div>
-        <b>Red Arrow Flight Academy</b>
-        <span>{sub}</span>
-      </div>
+      <a class="marklink" href="/dashboard">
+        <img class="logo" src="/red-arrow-logo.ico" alt="" width="26" height="26" />
+        <div>
+          <b>Red Arrow Flight Academy</b>
+          <span>{sub}</span>
+        </div>
+      </a>
     </div>
+    {
+      links.length > 0 && (
+        <nav class="tabs" aria-label="Portal">
+          {links.map((l) => (
+            <a
+              href={l.href}
+              aria-current={pathname === l.href ? "page" : undefined}
+            >
+              {l.label}
+            </a>
+          ))}
+        </nav>
+      )
+    }
     {back && <a class="btn sm" href="/instructor">Back to portal</a>}
-    <div class="clock" id="pb-clock">--:--:--<small>Local</small></div>
-    <span class="rolechip">{name} · {role}</span>
-    <button class="btn sm" id="pb-signout" type="button">Sign out</button>
+    {
+      name ? (
+        <>
+          <div class="clock" id="pb-clock">--:--:--</div>
+          {role && <span class="rolechip">{name} · {role}</span>}
+          <button class="btn sm" id="pb-signout" type="button">Sign out</button>
+        </>
+      ) : (
+        <a class="btn sm" href="/signin">Log in</a>
+      )
+    }
   </header>
 </div>
 
@@ -64,7 +99,7 @@ const { name, role, sub, back = false } = Astro.props as Props;
   .pb * {
     box-sizing: border-box;
   }
-  .bar {
+  .pbar {
     position: sticky;
     top: 0;
     z-index: 40;
@@ -82,6 +117,13 @@ const { name, role, sub, back = false } = Astro.props as Props;
     gap: 9px;
     margin-right: auto;
     min-width: 0;
+  }
+  .marklink {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    text-decoration: none;
+    color: inherit;
   }
   .mark .logo {
     height: 28px;
@@ -104,6 +146,31 @@ const { name, role, sub, back = false } = Astro.props as Props;
     text-transform: uppercase;
     display: block;
     margin-top: -2px;
+  }
+  .tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .tabs a {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-2);
+    text-decoration: none;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    padding: 5px 12px;
+    white-space: nowrap;
+  }
+  .tabs a:hover {
+    color: var(--text);
+    background: var(--surface-2);
+  }
+  .tabs a[aria-current="page"] {
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-color: var(--accent);
   }
   .clock {
     font-family: var(--mono);
@@ -128,7 +195,7 @@ const { name, role, sub, back = false } = Astro.props as Props;
     text-transform: uppercase;
     padding: 3px 10px;
     border-radius: 999px;
-    background: var(--accent);
+    background: #ae2126;
     color: #fff;
     white-space: nowrap;
   }
@@ -165,7 +232,17 @@ const { name, role, sub, back = false } = Astro.props as Props;
   setInterval(tick, 1000);
 
   document.getElementById("pb-signout")?.addEventListener("click", async () => {
-    await fetch("/api/auth/signout", { redirect: "follow" });
+    await fetch("/api/auth/signout", { method: "POST", redirect: "follow" }).catch(() => {});
+    /* Clear the Firebase client SDK too — /signin's onAuthStateChanged
+       would otherwise instantly re-mint the __session cookie and sign
+       the user straight back in. */
+    try {
+      const { getAuth } = await import("firebase/auth");
+      const { app } = await import("../../firebase/client");
+      await getAuth(app).signOut();
+    } catch {
+      /* SDK may already be signed out; cookie clear is what matters */
+    }
     window.location.href = "/";
   });
 </script>

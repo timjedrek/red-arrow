@@ -35,7 +35,7 @@ const { name, role } = Astro.props as Props;
       <a class="app" href="/instructor/epoa">
         <div class="apphead">
           <h2>ePOA v2</h2>
-          <span class="pill g3">Staging</span>
+          <span class="pill g3">Live</span>
         </div>
         <p>
           Record phase checks with automatic 5-minute audio segments, grade
@@ -47,7 +47,7 @@ const { name, role } = Astro.props as Props;
       <a class="app" href="/instructor/epoa/archive">
         <div class="apphead">
           <h2>Archives</h2>
-          <span class="pill g3">Staging</span>
+          <span class="pill g3">Live</span>
         </div>
         <p>
           Finalized phase checks with per-segment audio, transcripts, and
@@ -55,17 +55,6 @@ const { name, role } = Astro.props as Props;
         </p>
         <span class="appcta">Browse the archive →</span>
       </a>
-    </div>
-
-    <div class="card note">
-      <div class="cardbody">
-        <p>
-          <strong>Need the current phase-check recorder?</strong> The legacy
-          ePOA app is still available at
-          <a href="/epoa"><span class="mono">/epoa</span></a> until the new
-          version replaces it.
-        </p>
-      </div>
     </div>
   </main>
 </div>
@@ -151,10 +140,6 @@ const { name, role } = Astro.props as Props;
   .ip p {
     margin: 0;
   }
-  .mono {
-    font-family: var(--mono);
-    font-variant-numeric: tabular-nums;
-  }
   .dim {
     color: var(--text-3);
   }
@@ -232,26 +217,6 @@ const { name, role } = Astro.props as Props;
     font-weight: 600;
   }
 
-  /* note card */
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    overflow: hidden;
-    box-shadow: var(--shadow);
-    margin-top: 18px;
-    max-width: 560px;
-  }
-  .cardbody {
-    padding: 14px 18px;
-    font-size: 13.5px;
-    color: var(--text-2);
-  }
-  .cardbody a {
-    color: var(--accent);
-    font-weight: 600;
-  }
-
   /* pills */
   .pill {
     display: inline-block;
@@ -268,6 +233,12 @@ const { name, role } = Astro.props as Props;
     background: var(--g2-soft);
     border-color: var(--g2);
     color: var(--g2);
+    font-weight: 600;
+  }
+  .pill.g3 {
+    background: var(--g3-soft);
+    border-color: var(--g3);
+    color: var(--g3);
     font-weight: 600;
   }
 

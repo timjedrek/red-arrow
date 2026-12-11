@@ -11,70 +11,50 @@ if (claims.admin !== true) return Astro.redirect("/dashboard");
 
 const users = await listUsers("rejected");
 
-const links = [
-  { label: "Dashboard", href: "/dashboard" },
-  { label: "Students", href: "/students" },
-  { label: "Pending Students", href: "/pending-students" },
-  { label: "Rejected Students", href: "/rejected-students" },
-];
 ---
 
-<StudentLayout pageTitle="Dashboard | Red Arrow Flight Academy" links={links}>
-  <div class="max-w-7xl mx-auto p-5 flex flex-col gap-5">
-    <div>
-      <h2
-        class="text-3xl lg:text-5xl font-bold text-main-red text-center pt-10"
-      >
-        Rejected Students
-      </h2>
-      <p
-        class="text-red-600 text-xs font-semibold hidden text-center pt-2"
-        id="msg-error"
-      >
-      </p>
-      <p
-        class="text-green-800 text-xs font-semibold hidden text-center pt-2"
-        id="msg-success"
-      >
-      </p>
-      <div
-        id="students"
-        class="grid grid-cols-3 border-t border-l border-black my-10 text-xs md:text-base max-w-5xl mx-auto break-all"
-      >
-        <p class="p-2 border-b border-r border-black font-bold uppercase">
-          Full Name
-        </p>
-        <p class="p-2 border-b border-r border-black font-bold uppercase">
-          Email
-        </p>
-        <p class="p-2 border-b border-r border-black font-bold uppercase">
-          Actions
-        </p>
-        {
-          users.map((u) => {
-            const email = String(u["email"] ?? "");
-            return [
-              <p class="p-2 border-b border-r border-black break-all">
-                {String(u["name"] ?? "")}
-              </p>,
-              <p class="p-2 border-b border-r border-black break-all">
-                {email}
-              </p>,
-              <div class="p-2 border-b border-r border-black flex gap-2 items-center">
-                <button
-                  type="button"
-                  data-action="requeue"
-                  data-uid={String(u["uid"] ?? "")}
-                  data-email={email}
-                  class="bg-green-700 text-white font-semibold px-3 py-1 rounded hover:bg-green-800"
-                >
-                  Re-queue
-                </button>
-              </div>,
-            ];
-          })
-        }
+<StudentLayout pageTitle="Dashboard | Red Arrow Flight Academy">
+  <div class="max-w-5xl mx-auto p-5 flex flex-col gap-5">
+    <div class="card">
+      <div class="cardhead">
+        <h2 class="text-xl font-bold">Rejected Students</h2>
+        <span class="cardtag">{users.length} rejected</span>
       </div>
+      <p class="msg err hidden" id="msg-error"></p>
+      <p class="msg ok hidden" id="msg-success"></p>
+      <table class="tbl break-all">
+        <thead>
+          <tr>
+            <th>Full Name</th>
+            <th>Email</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="students">
+          {
+            users.map((u) => {
+              const email = String(u["email"] ?? "");
+              return (
+                <tr>
+                  <td>{String(u["name"] ?? "")}</td>
+                  <td class="break-all">{email}</td>
+                  <td>
+                    <button
+                      type="button"
+                      data-action="requeue"
+                      data-uid={String(u["uid"] ?? "")}
+                      data-email={email}
+                      class="btn sm ok"
+                    >
+                      Re-queue
+                    </button>
+                  </td>
+                </tr>
+              );
+            })
+          }
+        </tbody>
+      </table>
     </div>
   </div>
 
@@ -89,35 +69,25 @@ const links = [
     };
 
     const renderUsers = (users) => {
-      students.innerHTML = `<p class="p-2 border-b border-r border-black font-bold uppercase">
-          Full Name
-        </p>
-        <p class="p-2 border-b border-r border-black font-bold uppercase">
-          Email
-        </p>
-        <p class="p-2 border-b border-r border-black font-bold uppercase">
-          Actions
-        </p>`;
+      students.innerHTML = "";
       users.forEach((user) => {
-        const name = document.createElement("p");
-        name.className = "p-2 border-b border-r border-black";
+        const tr = document.createElement("tr");
+        const name = document.createElement("td");
         name.textContent = user.name;
-        const email = document.createElement("p");
-        email.className = "p-2 border-b border-r border-black";
+        const email = document.createElement("td");
+        email.className = "break-all";
         email.textContent = user.email;
-        const actions = document.createElement("div");
-        actions.className = "p-2 border-b border-r border-black flex gap-2 items-center";
+        const actions = document.createElement("td");
         const btn = document.createElement("button");
         btn.type = "button";
         btn.textContent = "Re-queue";
-        btn.className = "text-white font-semibold px-3 py-1 rounded bg-green-700 hover:bg-green-800";
+        btn.className = "btn sm ok";
         btn.dataset.action = "requeue";
         btn.dataset.uid = user.uid;
         btn.dataset.email = user.email;
         actions.appendChild(btn);
-        students.appendChild(name);
-        students.appendChild(email);
-        students.appendChild(actions);
+        tr.append(name, email, actions);
+        students.appendChild(tr);
       });
     };
 

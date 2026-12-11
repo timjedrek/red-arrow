@@ -7,8 +7,9 @@ interface Props {
   role: "instructor" | "admin";
   canSign: boolean;
   sheets?: Record<string, unknown>[];
+  admin?: boolean;
 }
-const { name, role, canSign, sheets } = Astro.props as Props;
+const { name, role, canSign, sheets, admin } = Astro.props as Props;
 ---
 
 <div class="ip" data-can-sign={String(canSign)}>
@@ -26,11 +27,18 @@ const { name, role, canSign, sheets } = Astro.props as Props;
       <div class="stat"><div class="n" id="ip-st-done">–</div><div class="l">Reviewed</div></div>
     </div>
 
-    <div class="tabs" id="ip-tabs" role="tablist">
-      <button data-filter="all" aria-current="true" type="button">All</button>
-      <button data-filter="open" type="button">Open</button>
-      <button data-filter="solo" type="button">Solo requested</button>
-      <button data-filter="done" type="button">Reviewed</button>
+    <div class="tabsrow">
+      <div class="tabs" id="ip-tabs" role="tablist">
+        <button data-filter="all" aria-current="true" type="button">All</button>
+        <button data-filter="open" type="button">Open</button>
+        <button data-filter="solo" type="button">Solo requested</button>
+        <button data-filter="done" type="button">Reviewed</button>
+      </div>
+      {admin && (
+        <button class="btn sm" id="ip-showall" type="button" aria-pressed="false">
+          Show all instructors
+        </button>
+      )}
     </div>
 
     <div class="card">
@@ -59,13 +67,14 @@ const { name, role, canSign, sheets } = Astro.props as Props;
 
   <!-- review modal -->
   <div class="modal-backdrop" id="ip-review-backdrop" hidden>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="ip-review-title">
+    <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="ip-review-title">
       <div class="modalhead">
         <h2 id="ip-review-title">Review sheet</h2>
         <button class="btn sm ghostx" id="ip-review-x" type="button" aria-label="Close">✕</button>
       </div>
       <div class="modalbody">
         <p class="kv" id="ip-review-meta"></p>
+        <div id="ip-review-detail"><p class="muted">Loading sheet…</p></div>
         <div class="field">
           <label for="ip-review-notes">Instructor notes</label>
           <textarea id="ip-review-notes" rows="4" placeholder="Anything worth recording about this pre-lesson…"></textarea>
@@ -320,6 +329,17 @@ const { name, role, canSign, sheets } = Astro.props as Props;
     font-weight: 600;
   }
 
+  .tabsrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .tabsrow .tabs {
+    margin-bottom: 0;
+  }
   .tabs {
     display: flex;
     flex-wrap: wrap;
@@ -483,6 +503,11 @@ const { name, role, canSign, sheets } = Astro.props as Props;
     padding: 6px 12px;
     font-size: 13px;
   }
+  .btn.sm[aria-pressed="true"] {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent-2);
+  }
   .btn.sm.ghostx {
     background: none;
     border: none;
@@ -641,10 +666,278 @@ const { name, role, canSign, sheets } = Astro.props as Props;
     min-height: 1.2em;
     font-weight: 600;
   }
+  .modal.wide {
+    width: min(760px, 100%);
+  }
+  /* Full-sheet detail inside the review modal (runtime-rendered via
+     detailHtml — mock classes, so :global scoped to the container). */
+  #ip-review-detail {
+    border-top: 1px dashed var(--line);
+    padding-top: 12px;
+  }
+  #ip-review-detail :global(h4) {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--text-2);
+    margin: 16px 0 6px;
+  }
+  #ip-review-detail :global(.dhead) {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  #ip-review-detail :global(.dhead h3) {
+    margin: 0;
+    font-size: 15px;
+    font-family: var(--disp);
+  }
+  #ip-review-detail :global(.muted) {
+    color: var(--text-3);
+  }
+  #ip-review-detail :global(.hint) {
+    color: var(--text-3);
+    font-size: 12px;
+  }
+  #ip-review-detail :global(.pill) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line-2);
+    color: var(--text-2);
+    white-space: nowrap;
+  }
+  #ip-review-detail :global(.pill i) {
+    font-style: normal;
+    font-size: 10px;
+  }
+  #ip-review-detail :global(.pill.ok) {
+    color: var(--g3);
+    border-color: var(--g3);
+    background: var(--g3-soft);
+  }
+  #ip-review-detail :global(.pill.warn) {
+    color: var(--g2);
+    border-color: var(--g2);
+    background: var(--g2-soft);
+  }
+  #ip-review-detail :global(.pill.bad) {
+    color: var(--g1);
+    border-color: var(--g1);
+    background: var(--g1-soft);
+  }
+  #ip-review-detail :global(.pill.none) {
+    color: var(--text-3);
+  }
+  #ip-review-detail :global(.banner) {
+    border-radius: 8px;
+    border: 1px solid var(--line-2);
+    padding: 10px 12px;
+    font-size: 13px;
+    margin: 10px 0;
+  }
+  #ip-review-detail :global(.banner.ok) {
+    background: var(--g3-soft);
+    border-color: var(--g3);
+  }
+  #ip-review-detail :global(.banner.warn) {
+    background: var(--g2-soft);
+    border-color: var(--g2);
+  }
+  #ip-review-detail :global(.banner.bad) {
+    background: var(--g1-soft);
+    border-color: var(--g1);
+    color: var(--g1);
+    font-weight: 600;
+  }
+  #ip-review-detail :global(.sumgrid) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px;
+  }
+  #ip-review-detail :global(.sum) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  #ip-review-detail :global(.sum .lbl) {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-2);
+  }
+  #ip-review-detail :global(.issues) {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+  }
+  #ip-review-detail :global(.issues li) {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  #ip-review-detail :global(.kv) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 6px 16px;
+    margin: 8px 0 12px;
+    font-size: 13px;
+    color: var(--text);
+  }
+  #ip-review-detail :global(.kv > div) {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    border-bottom: 1px dotted var(--line);
+    padding-bottom: 4px;
+  }
+  #ip-review-detail :global(.kv span) {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+  #ip-review-detail :global(.tscroll) {
+    overflow-x: auto;
+  }
+  #ip-review-detail :global(table) {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  #ip-review-detail :global(table th),
+  #ip-review-detail :global(table td) {
+    border-bottom: 1px solid var(--line);
+    padding: 6px 10px;
+    font-size: 12.5px;
+    text-align: left;
+  }
+  #ip-review-detail :global(table thead th) {
+    font-size: 10.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-2);
+  }
+  #ip-review-detail :global(table tbody th[scope="row"]) {
+    font-weight: 600;
+    width: 45%;
+  }
+  #ip-review-detail :global(.solo) {
+    border-radius: 8px;
+    border: 1px solid var(--line-2);
+    padding: 10px 12px;
+    margin: 10px 0;
+  }
+  #ip-review-detail :global(.solo.ok) {
+    background: var(--g3-soft);
+    border-color: var(--g3);
+  }
+  #ip-review-detail :global(.solo.warn) {
+    background: var(--g2-soft);
+    border-color: var(--g2);
+  }
+  #ip-review-detail :global(.solo.bad) {
+    background: var(--g1-soft);
+    border-color: var(--g1);
+  }
+  #ip-review-detail :global(.solo-h) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  #ip-review-detail :global(.solo-h h4) {
+    margin: 0;
+    font-size: 13px;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--text);
+  }
+  #ip-review-detail :global(.sigbox) {
+    margin-top: 8px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 6px;
+    max-width: 220px;
+  }
+  #ip-review-detail :global(.sigbox img) {
+    display: block;
+    width: 100%;
+  }
+  #ip-review-detail :global(.cg svg) {
+    width: 100%;
+    max-width: 420px;
+    height: auto;
+    display: block;
+  }
+  #ip-review-detail :global(.cg line.g) {
+    stroke: var(--line);
+  }
+  #ip-review-detail :global(.cg text) {
+    font-family: var(--mono);
+    font-size: 10px;
+    fill: var(--text-3);
+  }
+  #ip-review-detail :global(.cg text.lab) {
+    fill: var(--text-2);
+    font-weight: 600;
+  }
+  #ip-review-detail :global(.cg polygon.norm) {
+    fill: var(--g3-soft);
+    stroke: var(--g3);
+    stroke-width: 1.5;
+  }
+  #ip-review-detail :global(.cg polyline.util) {
+    fill: none;
+    stroke: var(--g2);
+    stroke-width: 1.5;
+    stroke-dasharray: 5 4;
+  }
+  #ip-review-detail :global(.cg polyline.path) {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.5;
+  }
+  #ip-review-detail :global(.cg circle.pt) {
+    fill: var(--accent);
+  }
+  #ip-review-detail :global(.cg circle.pt.hollow) {
+    fill: var(--surface);
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+  #ip-review-detail :global(.unit) {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--text-3);
+    margin-left: 5px;
+  }
 </style>
 
 <script type="application/json" id="ip-data" set:html={JSON.stringify(sheets ?? []).replace(/</g, "\\u003c")} />
 <script>
+  import { detailHtml } from "../../scripts/prelesson/detail";
+
   const api = async (body: Record<string, unknown>) => {
     const res = await fetch("/api/prelesson", {
       method: "POST",
@@ -783,11 +1076,14 @@ const { name, role, canSign, sheets } = Astro.props as Props;
   renderStats();
 
   /* Post-mutation refresh: one fetch instead of the old parallel pair */
+  let showAll = false;
   const refresh = async () => {
     const msg = $("ip-loadmsg") as HTMLParagraphElement;
     msg.textContent = "";
     try {
-      const d = (await api({ action: "list", filter: "all" })) as { sheets: Sheet[] };
+      const d = (await api({ action: "list", filter: "all", all: showAll })) as {
+        sheets: Sheet[];
+      };
       allSheets = d.sheets;
       applyFilter();
       renderStats();
@@ -807,12 +1103,23 @@ const { name, role, canSign, sheets } = Astro.props as Props;
     applyFilter();
   });
 
+  /* admin-only "Show all" toggle (button absent for plain instructors) */
+  const showAllBtn = document.getElementById("ip-showall") as HTMLButtonElement | null;
+  if (showAllBtn) {
+    showAllBtn.addEventListener("click", async () => {
+      showAll = !showAll;
+      showAllBtn.setAttribute("aria-pressed", String(showAll));
+      showAllBtn.textContent = showAll ? "Showing mine" : "Show all instructors";
+      await refresh();
+    });
+  }
+
   /* ---- modals ---- */
   const openModal = (id: string) => (($(`${id}`) as HTMLElement).hidden = false);
   const closeModal = (id: string) => (($(`${id}`) as HTMLElement).hidden = true);
   const sheetById = (id: string) => sheets.find((s) => s.id === id);
 
-  document.addEventListener("click", (e) => {
+  document.addEventListener("click", async (e) => {
     const t = e.target as HTMLElement;
     const btn = t.closest("button[data-act]") as HTMLButtonElement | null;
     if (!btn) return;
@@ -840,11 +1147,29 @@ const { name, role, canSign, sheets } = Astro.props as Props;
       }
       openModal("ip-solo-backdrop");
     } else {
+      /* Fetch the full sheet BEFORE opening the modal so it appears
+         complete — no flash of an empty form while the detail loads. */
       reviewId = s.id;
+      btn.disabled = true;
+      btn.textContent = "Loading…";
+      let sheet: Record<string, unknown> | null = null;
+      let loadErr = "";
+      try {
+        const d = await api({ action: "sheet", id: s.id });
+        sheet = ((d as { sheet?: Record<string, unknown> }).sheet) ?? null;
+      } catch (e) {
+        loadErr = (e as Error).message;
+      }
+      btn.disabled = false;
+      btn.textContent = "Review";
+      if (reviewId !== s.id) return; /* stale (closed/switched) */
       ($("ip-review-save") as HTMLButtonElement).dataset.id = s.id;
       ($("ip-review-meta") as HTMLElement).innerHTML = `<b>${esc(s.studentName)}</b> · ${esc(s.tail)} · flight ${esc(s.flightDate)} · submitted ${fmtDate(s.submittedAt)}`;
       ($("ip-review-notes") as HTMLTextAreaElement).value = "";
       ($("ip-review-err") as HTMLElement).textContent = "";
+      ($("ip-review-detail") as HTMLElement).innerHTML = sheet
+        ? detailHtml(sheet, { review: true })
+        : `<p class="muted">Could not load sheet detail: ${esc(loadErr)}</p>`;
       openModal("ip-review-backdrop");
     }
   });

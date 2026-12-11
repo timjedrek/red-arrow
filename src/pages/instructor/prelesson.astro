@@ -6,13 +6,18 @@ import { listSheets } from "../../lib/prelesson/sheets";
 
 const claims = await verifySession(Astro.request);
 const isInstructor = claims && (claims.instructor === true || claims.admin === true);
-if (!isInstructor) return Astro.redirect("/signin");
+if (!isInstructor) return Astro.redirect("/dashboard");
 
 const name =
   (claims!.name as string) ?? (claims!.email as string) ?? "Instructor";
-const role = claims!.admin === true ? "admin" : "instructor";
+const isAdmin = claims!.admin === true;
+const role = isAdmin ? "admin" : "instructor";
 const canSign = claims!.instructor === true;
-const sheets = await listSheets("all");
+/* Default view is "mine" — the console's Show-all toggle refetches. */
+const uid = claims!.uid as string;
+const sheets = (await listSheets("all")).filter(
+  (s) => s["instructorUid"] === uid,
+);
 ---
 
 <!doctype html>
@@ -29,6 +34,6 @@ const sheets = await listSheets("all");
     />
   </head>
   <body style="margin:0">
-    <PrelessonConsole {name} {role} {canSign} {sheets} />
+    <PrelessonConsole {name} {role} {canSign} {sheets} admin={isAdmin} />
   </body>
 </html>

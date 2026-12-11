@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import { getStorage } from "firebase-admin/storage";
+import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { app } from "../../../firebase/server";
 import { verifySession } from "../../../lib/api-auth";
 
@@ -45,6 +46,12 @@ export const POST: APIRoute = async ({ request }) => {
       headers: { "Content-Type": "application/json" },
     });
   }
+  if (kind === "seg" && !/^\d{1,4}$/.test(seq)) {
+    return new Response(JSON.stringify({ error: "Invalid sequence" }), {
+      status: 400,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
   if (!MIME_OK.has(mime)) {
     return new Response(JSON.stringify({ error: `Type not allowed: ${mime}` }), {
       status: 415,
@@ -67,14 +74,14 @@ export const POST: APIRoute = async ({ request }) => {
   }
 
   try {
-    /* Ownership check via the Firestore session doc. Legacy storeSeg uploads the
-       first segment BEFORE any save persists the session doc — auto-provision a
-       minimal draft under the caller's uid instead of 404ing. */
-    const db = (await import("firebase-admin/firestore")).getFirestore(app);
-    const snap = await db.doc(`sessions/${sessionId}`).get();
+    const db = getFirestore(app);
+    const ref = db.doc(`sessions/${sessionId}`);
+    const snap = await ref.get();
     if (!snap.exists) {
-      const { FieldValue } = await import("firebase-admin/firestore");
-      await db.doc(`sessions/${sessionId}`).set(
+      /* Ownership check via the Firestore session doc. Legacy storeSeg uploads the
+         first segment BEFORE any save persists the session doc — auto-provision a
+         minimal draft under the caller's uid instead of 404ing. */
+      await ref.set(
         {
           instructorId: claims.uid,
           status: "draft",
@@ -98,13 +105,35 @@ export const POST: APIRoute = async ({ request }) => {
       .file(path)
       .save(buf, { contentType: mime, resumable: false });
 
+    /* Stamp the session doc: the client's save() is refused once a session is
+       final, so a retried segment (or the finalize PDF) would otherwise sit in
+       Storage while the archive hides it. */
+    if (kind === "poa") {
+      await ref.update({ pdfUploadedAt: FieldValue.serverTimestamp() });
+    } else {
+      await db.runTransaction(async (tx) => {
+        const doc = await tx.get(ref);
+        const audio: Record<string, unknown>[] =
+          (doc.data()?.["audio"] as Record<string, unknown>[] | undefined) ?? [];
+        const row = audio.find((a) => a["seq"] === Number(seq));
+        if (row) {
+          row.uploaded = true;
+          row.ext = EXT[mime];
+          delete row.failed;
+        } else {
+          audio.push({ seq: Number(seq), uploaded: true, ext: EXT[mime] });
+        }
+        tx.update(ref, { audio });
+      });
+    }
+
     return new Response(JSON.stringify({ ok: true, path }), {
       headers: { "Content-Type": "application/json" },
     });
   } catch (error) {
     console.error("epoa upload failed:", error);
     return new Response(
-      JSON.stringify({ error: "Upload failed", detail: String(error) }),
+      JSON.stringify({ error: "Upload failed" }),
       {
       status: 500,
       headers: { "Content-Type": "application/json" },

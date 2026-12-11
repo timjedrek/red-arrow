@@ -1,0 +1,356 @@
+/* ePOA portal design system — shared by all signed-in student/admin pages.
+   Same token set as the instructor console and /prelesson (which keep their
+   own copies). Scoped primitives under .portal (put it on <body>). */
+
+:root {
+  --bg: #f4f2ed;
+  --surface: #ffffff;
+  --surface-2: #ebe7df;
+  --surface-3: #e1dcd2;
+  --text: #15191c;
+  --text-2: #48525a;
+  --text-3: #7a848c;
+  --line: #d8d2c7;
+  --line-2: #bfb7a9;
+  --accent: #ae2126;
+  --accent-2: #8e1a1f;
+  --accent-soft: #f7e6e4;
+  --g1: #ae2126;
+  --g1-soft: #f8e4e3;
+  --g2: #9a6a0c;
+  --g2-soft: #f7edd8;
+  --g3: #2c7355;
+  --g3-soft: #e3efe9;
+  --focus: #1d5e8c;
+  --shadow: 0 1px 2px rgba(20, 25, 28, 0.06), 0 8px 24px -12px rgba(20, 25, 28, 0.14);
+  --sans: "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --disp: "Archivo", var(--sans);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101315;
+    --surface: #181c1f;
+    --surface-2: #22272b;
+    --surface-3: #2c3237;
+    --text: #e9e5dd;
+    --text-2: #afb7bd;
+    --text-3: #818b92;
+    --line: #2e353a;
+    --line-2: #414a51;
+    --accent: #e8565b;
+    --accent-2: #f07a7e;
+    --accent-soft: #3a1e20;
+    --g1: #e8565b;
+    --g1-soft: #3a1e20;
+    --g2: #dda93f;
+    --g2-soft: #332a15;
+    --g3: #6bc49b;
+    --g3-soft: #1d3229;
+    --focus: #69aedc;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
+  }
+}
+
+.portal {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+.portal * {
+  box-sizing: border-box;
+}
+.portal ::selection {
+  background: var(--accent-soft);
+}
+.portal :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.portal a {
+  color: var(--accent);
+}
+
+/* ---- cards ---- */
+.portal .card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: var(--shadow);
+}
+.portal .cardhead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+.portal .cardhead h2 {
+  font-family: var(--disp);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  margin: 0;
+}
+.portal .cardtag {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.portal h1 {
+  font-family: var(--disp);
+}
+.portal .muted {
+  color: var(--text-2);
+}
+
+/* ---- buttons ---- */
+.portal .btn,
+.portal button.btn {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  padding: 8px 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+}
+.portal .btn:hover {
+  background: var(--surface-3);
+  border-color: var(--text-3);
+}
+/* White-on-accent buttons keep deep backgrounds in BOTH modes — the dark-mode
+   accent (#e8565b) with white text is only ~3.5:1, below WCAG AA. Hover
+   darkens (never lightens) so contrast only improves. */
+.portal .btn.primary {
+  background: #ae2126;
+  border-color: #ae2126;
+  color: #fff;
+}
+.portal .btn.primary:hover {
+  background: #8e1a1f;
+  border-color: #8e1a1f;
+}
+.portal .btn.sm {
+  padding: 5px 11px;
+  font-size: 12.5px;
+}
+.portal .btn.danger {
+  background: #ae2126;
+  border-color: #ae2126;
+  color: #fff;
+}
+.portal .btn.danger:hover {
+  background: #8e1a1f;
+  border-color: #8e1a1f;
+}
+.portal .btn.ok {
+  background: #2c7355;
+  border-color: #2c7355;
+  color: #fff;
+}
+.portal .btn.ok:hover {
+  background: #235d45;
+  border-color: #235d45;
+}
+.portal .btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---- tabs (pill nav) ---- */
+.portal .tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.portal .tabs a,
+.portal .tabs button {
+  font: inherit;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--text-2);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 6px 14px;
+  cursor: pointer;
+  text-decoration: none;
+}
+.portal .tabs a:hover,
+.portal .tabs button:hover {
+  color: var(--text);
+  background: var(--surface-2);
+}
+.portal .tabs a[aria-current="page"],
+.portal .tabs button[aria-current="page"],
+.portal .tabs a[aria-current="true"],
+.portal .tabs button[aria-current="true"] {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+/* ---- pills ---- */
+.portal .pill {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.portal .pill.g1 {
+  color: var(--g1);
+  border-color: var(--g1);
+  background: var(--g1-soft);
+}
+.portal .pill.g2 {
+  color: var(--g2);
+  border-color: var(--g2);
+  background: var(--g2-soft);
+}
+.portal .pill.g3 {
+  color: var(--g3);
+  border-color: var(--g3);
+  background: var(--g3-soft);
+}
+
+/* ---- banners ---- */
+.portal .banner {
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 13px;
+  border: 1px solid var(--line-2);
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+.portal .banner.warn {
+  background: var(--g2-soft);
+  border-color: var(--g2);
+  color: var(--g2);
+}
+.portal .banner.bad {
+  background: var(--g1-soft);
+  border-color: var(--g1);
+  color: var(--g1);
+}
+.portal .banner.ok {
+  background: var(--g3-soft);
+  border-color: var(--g3);
+  color: var(--g3);
+}
+
+/* ---- fields ---- */
+.portal .field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.portal .field label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.portal .field input,
+.portal .field select,
+.portal .field textarea {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  padding: 9px 12px;
+}
+.portal .field input::placeholder,
+.portal .field textarea::placeholder {
+  color: var(--text-3);
+}
+
+/* ---- status messages ---- */
+.portal .msg {
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 1.2em;
+}
+.portal .msg.ok {
+  color: var(--g3);
+}
+.portal .msg.err {
+  color: var(--g1);
+}
+
+/* ---- tables ---- */
+.portal .tbl {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.portal .tbl th {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-2);
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.portal .tbl td {
+  font-size: 13px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.portal .tbl tr:last-child td {
+  border-bottom: none;
+}
+.portal .tbl tbody tr:hover td {
+  background: var(--surface-2);
+}
+
+/* ---- modal ---- */
+.portal .modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(12, 15, 17, 0.55);
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.portal .modal-box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 20px;
+  max-width: 420px;
+  width: 100%;
+  margin: 0 20px;
+  box-shadow: var(--shadow);
+}

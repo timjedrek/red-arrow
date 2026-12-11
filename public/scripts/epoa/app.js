@@ -693,9 +693,11 @@ async function retryPending(){
         });
         if (!r.ok) break; /* server-side problem — stop, try later */
         await idbDelete(rec.key);
-        const s = St.list.find(x=>x.id===rec.sessionId);
+        /* the server stamps the Firestore doc; mirror it on the live session too,
+           so a later save() of St.s doesn't clobber the stamp with a stale row */
+        const s = (St.s && St.s.id===rec.sessionId) ? St.s : St.list.find(x=>x.id===rec.sessionId);
         const row = s && s.audio && s.audio.find(a=>a.seq===rec.seq && !a.uploaded);
-        if (row){ row.uploaded = true; row.ext = (rec.mime.indexOf('mp4')>-1?'m4a':'webm'); lsPut(s); }
+        if (row){ row.uploaded = true; row.ext = (rec.mime.indexOf('mp4')>-1?'mp4':'webm'); delete row.failed; lsPut(s); }
         pendingBanner((await idbAll()).length);
       } catch(e){ break; } /* offline — stop, try later */
     }
@@ -885,7 +887,7 @@ async function storeSeg(blob, ms){
     });
     if (!r.ok){ const j = await r.json().catch(()=>({})); throw {code: j.error || ('http_'+r.status)}; }
     row.uploaded = true;
-    row.ext = (mime.indexOf('mp4')>-1 ? 'm4a' : 'webm');
+    row.ext = (mime.indexOf('mp4')>-1 ? 'mp4' : 'webm'); /* must match the stored object name (seg-N.mp4) */
     idbDelete(St.s.id+':'+seq).then(()=>idbAll().then(rows=>pendingBanner(rows.length))).catch(()=>{});
   } catch(e){
     row.failed = (e && e.code) || 'upload_error';
@@ -1161,6 +1163,9 @@ function finalize(){
   s.status='final'; s.finalizedAt=new Date().toISOString();
   s.events.push({t:s.finalizedAt, type:'finalized', detail:'Outcome: '+s.outcome});
   save(true); render();
+  archivePDF(s).then(ok=>{
+    if (!ok) flash('The signed report PDF was not archived — it will retry when you use Export PDF, or reconnect and finalize again.','warn');
+  });
 }
 
 /* ===================== flash ===================== */
@@ -1672,9 +1677,8 @@ function fspText(s){
 }
 
 /* ===================== PDF ===================== */
-async function exportPDF(){
-  const s = St.s;
-  if (!window.jspdf || !window.jspdf.jsPDF){ flash('PDF library did not load in this view.','bad'); return; }
+function buildPDF(s){
+  if (!window.jspdf || !window.jspdf.jsPDF) return null;
   const {jsPDF} = window.jspdf;
   const d = new jsPDF({unit:'pt', format:'letter'});
   const M=52, W=612-M*2, BOT=740;
@@ -1761,9 +1765,31 @@ async function exportPDF(){
   nl(16);
   txt('Retest: any unsatisfactory task will be retrained by the instructor and retested by the check instructor signing this plan of action.', {size:8, grey:true});
 
-  const blob = d.output('blob');
+  return d;
+}
+function exportPDF(){
+  const s = St.s, d = buildPDF(s);
+  if (!d){ flash('PDF library did not load in this view.','bad'); return; }
   const name = (s.poaCode+'-'+s.poaName+'-'+(s.applicant||'applicant')+'-'+s.date).replace(/[^A-Za-z0-9\-_. ]/g,'').replace(/\s+/g,'_')+'.pdf';
-  saveBlob(blob, name);
+  saveBlob(d.output('blob'), name);
+  /* retry an archive that failed at finalize (e.g. offline) */
+  if (s.status==='final' && !s.pdfUploadedAt) archivePDF(s);
+}
+/* Upload the signed report to Storage (poa.pdf); the server stamps
+   pdfUploadedAt on the session. Resolves false if it could not be archived. */
+async function archivePDF(s){
+  const d = buildPDF(s);
+  if (!d) return false;
+  try {
+    const r = await fetch('/api/epoa/upload', {
+      method:'POST', credentials:'include',
+      headers:{'Content-Type':'application/pdf', 'x-session-id':s.id, 'x-kind':'poa'},
+      body: d.output('blob')
+    });
+    if (!r.ok) return false;
+  } catch(e){ return false; }
+  s.pdfUploadedAt = new Date().toISOString(); lsPut(s);
+  return true;
 }
 
 /* ===================== render ===================== */

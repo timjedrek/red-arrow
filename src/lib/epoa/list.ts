@@ -27,6 +27,7 @@ export const listSessions = async (
       ...s,
       createdAt: iso(s["createdAt"]),
       updatedAt: iso(s["updatedAt"]),
+      pdfUploadedAt: iso(s["pdfUploadedAt"]),
     };
   });
 };

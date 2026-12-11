@@ -6,9 +6,10 @@ import { verifySession } from "../lib/api-auth";
 export const prerender = false;
 
 const claims = await verifySession(Astro.request);
-const isInstructor = claims && (claims.instructor === true || claims.admin === true);
+if (!claims) return Astro.redirect("/signin");
+const isInstructor = claims.instructor === true || claims.admin === true;
 if (!isInstructor) {
-  return Astro.redirect("/signin");
+  return Astro.redirect("/dashboard");
 }
 
 const name = claims!.name || claims!.email || "Instructor";

@@ -22,7 +22,7 @@ const { image, alt, title, description, reverse = false, note, link } = Astro.pr
       <p class="font-semibold mt-3">{note}</p>
     </div>
     {link && (
-      <a href={link} target="_blank" class="mt-5">
+      <a href={link} target="_blank" rel="noopener noreferrer" class="mt-5">
         <div class="btn-red">Book Now</div>
       </a>
     )}

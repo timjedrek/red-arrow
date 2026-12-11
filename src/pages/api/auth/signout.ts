@@ -1,8 +1,11 @@
 import type { APIRoute } from "astro";
 
-export const GET: APIRoute = async ({ redirect, cookies }) => {
+export const POST: APIRoute = async ({ redirect, cookies }) => {
   cookies.delete("__session", {
     path: "/",
+    httpOnly: true,
+    secure: true,
+    sameSite: "lax",
   });
   return redirect("/signin");
 };

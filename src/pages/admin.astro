@@ -1,6 +1,8 @@
 ---
 import StudentLayout from "../layouts/StudentLayout.astro";
 import { verifySession } from "../lib/api-auth";
+import { app } from "../firebase/server";
+import { getFirestore } from "firebase-admin/firestore";
 
 export const prerender = false;
 
@@ -8,77 +10,116 @@ const claims = await verifySession(Astro.request);
 if (!claims) return Astro.redirect("/signin");
 if (claims.admin !== true) return Astro.redirect("/dashboard");
 
-const links = [{ label: "Dashboard", href: "/dashboard" }];
+const resources = (
+  await getFirestore(app).collection("resources").get()
+).docs.map((d) => {
+  const r = d.data() as Record<string, unknown>;
+  return {
+    id: d.id,
+    title: String(r["title"] ?? "Resource"),
+    url: String(r["url"] ?? "#"),
+  };
+});
 ---
 
-<StudentLayout pageTitle="Admin | Red Arrow Flight Academy" links={links}>
-  <div class="max-w-7xl mx-auto p-5 flex flex-col gap-5">
-    <div>
-      <h1 class="text-4xl font-semibold">Admin tools</h1>
-      <p>Manage staff roles.</p>
+<StudentLayout pageTitle="Admin | Red Arrow Flight Academy">
+  <div class="max-w-5xl mx-auto p-5 flex flex-col gap-5">
+    <div class="card">
+      <h1 class="text-2xl font-bold">Admin tools</h1>
+      <p class="muted">Manage staff roles.</p>
     </div>
 
-    <h2 class="text-3xl lg:text-5xl font-bold text-main-red text-center pt-10">
-      Admin
-    </h2>
-
-    <form
-      id="admin-form"
-      class="flex flex-col gap-3 p-5 mx-auto w-full max-w-md rounded bg-gray-400"
-    >
-      <input
-        type="email"
-        placeholder="User email"
-        name="admin-email"
-        required
-        class="p-2 w-full"
-      />
-      <button class="bg-black text-white font-semibold p-2 w-full"
-        >Make admin</button
-      >
-      <p
-        class="text-red-600 text-xs mx-auto font-semibold hidden"
-        id="admin-error-message"
-      >
-      </p>
-      <p
-        class="text-green-800 text-xs mx-auto font-semibold hidden"
-        id="admin-success-message"
-      >
-      </p>
-    </form>
-
-    <form
-      id="instructor-form"
-      class="flex flex-col gap-3 p-5 mx-auto w-full max-w-md rounded bg-gray-400"
-    >
-      <input
-        type="email"
-        placeholder="User email"
-        name="instructor-email"
-        required
-        class="p-2 w-full"
-      />
-      <div class="flex items-center justify-between gap-3">
-        <label class="flex items-center gap-2 text-sm font-semibold">
-          <input type="checkbox" name="instructor-toggle" checked />
-          Instructor
-        </label>
-        <button class="bg-black text-white font-semibold p-2"
-          >Set instructor</button
-        >
+    <div class="grid sm:grid-cols-2 gap-4">
+      <div class="card">
+        <div class="cardhead">
+          <h2 class="text-xl font-bold">Admin</h2>
+          <span class="cardtag">Roles</span>
+        </div>
+        <form id="admin-form" class="flex flex-col gap-3">
+          <label class="field">
+            User email
+            <input type="email" placeholder="user@example.com" name="admin-email" required />
+          </label>
+          <button class="btn primary">Make admin</button>
+          <p class="msg err hidden" id="admin-error-message"></p>
+          <p class="msg ok hidden" id="admin-success-message"></p>
+        </form>
       </div>
-      <p
-        class="text-red-600 text-xs mx-auto font-semibold hidden"
-        id="instructor-error-message"
-      >
+
+      <div class="card">
+        <div class="cardhead">
+          <h2 class="text-xl font-bold">Instructor</h2>
+          <span class="cardtag">Roles</span>
+        </div>
+        <form id="instructor-form" class="flex flex-col gap-3">
+          <label class="field">
+            User email
+            <input type="email" placeholder="user@example.com" name="instructor-email" required />
+          </label>
+          <div class="flex items-center justify-between gap-3">
+            <label class="chk flex items-center gap-2 text-sm font-semibold">
+              <input type="checkbox" name="instructor-toggle" checked />
+              Instructor
+            </label>
+            <button class="btn primary">Set instructor</button>
+          </div>
+          <p class="msg err hidden" id="instructor-error-message"></p>
+          <p class="msg ok hidden" id="instructor-success-message"></p>
+        </form>
+      </div>
+    </div>
+
+    <div class="card max-w-xl w-full">
+      <div class="cardhead">
+        <h2 class="text-xl font-bold">Manage resources</h2>
+        <span class="cardtag">{resources.length} listed</span>
+      </div>
+      <form id="res-form" class="flex flex-col gap-3">
+        <label class="field">
+          Title
+          <input id="res-title" placeholder="Title" required maxlength="120" />
+        </label>
+        <label class="field">
+          URL
+          <input id="res-url" type="url" placeholder="https://…" required />
+        </label>
+        <button type="submit" class="btn primary">Add resource</button>
+        <p class="msg err" id="res-msg"></p>
+        <ul class="flex flex-col gap-1 text-sm" id="res-list">
+          {resources.map((r) => (
+            <li class="flex justify-between items-center gap-2">
+              <a href={r.url} target="_blank" rel="noopener noreferrer" class="underline truncate">
+                {r.title}
+              </a>
+              <button type="button" data-del={r.id} class="btn sm danger shrink-0">
+                ✕
+              </button>
+            </li>
+          ))}
+        </ul>
+      </form>
+    </div>
+  </div>
+
+  <div
+    id="res-del-backdrop"
+    class="modal-backdrop"
+    style="display:none"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="res-del-title"
+  >
+    <div class="modal-box flex flex-col gap-4">
+      <p class="text-lg font-semibold" id="res-del-title" style="color: var(--g1)">
+        Remove this resource?
       </p>
-      <p
-        class="text-green-800 text-xs mx-auto font-semibold hidden"
-        id="instructor-success-message"
-      >
-      </p>
-    </form>
+      <p class="text-sm break-all font-semibold" id="res-del-name"></p>
+      <p class="muted text-xs">Students will lose access immediately.</p>
+      <div class="flex gap-3 justify-end">
+        <button type="button" id="res-del-cancel" class="btn sm">Cancel</button>
+        <button type="button" id="res-del-confirm" class="btn sm danger">Remove</button>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -166,5 +207,81 @@ const links = [{ label: "Dashboard", href: "/dashboard" }];
       const instructor = instructorForm["instructor-toggle"].checked;
       setRole({ action: "set-instructor", email, instructor }, instructorOk, instructorErr);
     });
+
+    /* ---- manage resources (moved from /dashboard) ---- */
+    const resForm = document.getElementById("res-form") as HTMLFormElement | null;
+    if (resForm) {
+      const msg = document.getElementById("res-msg") as HTMLElement;
+      const api = async (body: Record<string, unknown>) => {
+        const res = await fetch("/api/admin/resources", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error((data as { error?: string }).error ?? "Request failed");
+        return data;
+      };
+      resForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        msg.textContent = "";
+        const title = (document.getElementById("res-title") as HTMLInputElement).value.trim();
+        const url = (document.getElementById("res-url") as HTMLInputElement).value.trim();
+        try {
+          await api({ action: "add", title, url });
+          location.reload();
+        } catch (err) {
+          msg.textContent = (err as Error).message;
+        }
+      });
+      document.getElementById("res-list")?.addEventListener("click", async (e) => {
+        const btn = (e.target as HTMLElement).closest(
+          "button[data-del]",
+        ) as HTMLButtonElement | null;
+        if (!btn) return;
+        pendingDel = { id: btn.dataset.del ?? "", opener: btn };
+        (document.getElementById("res-del-name") as HTMLElement).textContent =
+          btn.closest("li")?.querySelector("a")?.textContent ?? "";
+        const backdrop = document.getElementById(
+          "res-del-backdrop",
+        ) as HTMLDivElement;
+        backdrop.style.display = "flex";
+        (document.getElementById("res-del-cancel") as HTMLButtonElement).focus();
+      });
+
+      /* ---- delete confirm modal ---- */
+      let pendingDel: { id: string; opener: HTMLButtonElement } | null = null;
+      const delBackdrop = document.getElementById(
+        "res-del-backdrop",
+      ) as HTMLDivElement;
+      const closeDel = () => {
+        delBackdrop.style.display = "none";
+        pendingDel?.opener.focus();
+        pendingDel = null;
+      };
+      document
+        .getElementById("res-del-cancel")
+        ?.addEventListener("click", closeDel);
+      document
+        .getElementById("res-del-confirm")
+        ?.addEventListener("click", async () => {
+          const id = pendingDel?.id;
+          closeDel();
+          if (!id) return;
+          try {
+            await api({ action: "delete", id });
+            location.reload();
+          } catch (err) {
+            (document.getElementById("res-msg") as HTMLElement).textContent =
+              (err as Error).message;
+          }
+        });
+      delBackdrop.addEventListener("click", (e) => {
+        if (e.target === delBackdrop) closeDel();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && delBackdrop.style.display !== "none") closeDel();
+      });
+    }
   </script>
 </StudentLayout>
